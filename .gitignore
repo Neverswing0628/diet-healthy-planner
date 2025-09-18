@@ -1,0 +1,72 @@
+HELP.md
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### Project Specific ###
+# 로그 파일들
+logs/
+*.log
+
+# 테스트 및 임시 파일들
+temp_test/
+temp/
+
+# 개발용 배치 파일들 (선택적으로 제외)
+*.bat
+
+# CSV 데이터 파일들
+*.csv
+
+# 데이터베이스 설정 파일들 (민감한 정보 포함 가능)
+*setup*.sql
+complete_database_setup.sql
+fix_meal_tables.sql
+step1_setup.sql
+test_data.sql
+
+# 백업 파일들
+*backup*.html
+*original*.html
+removed_files_*
+
+# OS 관련
+.DS_Store
+Thumbs.db
+
+# 환경 변수 파일
+.env
+.env.local

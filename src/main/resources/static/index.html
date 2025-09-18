@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diet Healthy Planner - 스마트 다이어트 도우미</title>
+    
+    <!-- Chart.js 라이브러리 추가 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    
+    <style>
+        :root {
+            /* Dark Theme Colors */
+            --primary-bg: #0a0a0a;
+            --secondary-bg: #1a1a1a;
+            --card-bg: #2a2a2a;
+            --glass-bg: rgba(42, 42, 42, 0.8);
+            --border-color: #3a3a3a;
+            
+            /* Accent Colors */
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --success-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --warning-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            --danger-gradient: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            
+            /* Text Colors */
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --text-muted: #6a6a6a;
+            
+            /* Animation */
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--primary-bg);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+        
+        /* Animated Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(102, 126, 234, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(118, 75, 162, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 80%, rgba(79, 172, 254, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+            animation: float 20s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(1deg); }
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            min-height: 100vh;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        
+        .title {
+            font-size: 3rem;
+            font-weight: 800;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+        
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            padding: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: var(--transition-smooth);
+            margin-bottom: 2rem;
+        }
+        
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.4);
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: var(--text-primary);
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        
+        .form-input, .form-select {
+            width: 100%;
+            padding: 1rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: var(--transition-smooth);
+        }
+        
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.2);
+        }
+        
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: var(--transition-smooth);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+        }
+        
+        .btn-primary {
+            background: var(--primary-gradient);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-full {
+            width: 100%;
+        }
+        
+        .btn-outline {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+        }
+        
+        .btn-outline:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            transform: translateY(-2px);
+        }
+        
+        .results-section {
+            display: none;
+        }
+        
+        .results-section.show {
+            display: block;
+            animation: fadeInUp 0.6s ease-out;
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 1.5rem;
+            background: var(--glass-bg);
+            border-radius: 15px;
+            border: 1px solid var(--border-color);
+            transition: var(--transition-smooth);
+        }
+        
+        .stat-item:hover {
+            transform: translateY(-3px);
+            background: rgba(102, 126, 234, 0.1);
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            background: var(--success-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .search-section {
+            margin-top: 3rem;
+        }
+        
+        .search-container {
+            position: relative;
+            margin-bottom: 2rem;
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 1rem 1.5rem 1rem 3rem;
+            background: var(--glass-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 50px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: var(--transition-smooth);
+            backdrop-filter: blur(10px);
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 30px rgba(102, 126, 234, 0.3);
+        }
+        
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 1.2rem;
+        }
+        
+        /* 필터 섹션을 2행으로 배치 */
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .food-results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+        
+        .food-card {
+            background: var(--glass-bg);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            transition: var(--transition-smooth);
+        }
+        
+        .food-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.4);
+        }
+        
+        .food-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        
+        .food-category {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+        
+        .nutrition-info {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.8rem;
+        }
+        
+        .nutrition-badge {
+            text-align: center;
+            padding: 0.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .nutrition-badge-value {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        
+        .nutrition-badge-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+        
+        .alert-container {
+            position: relative;
+            margin-bottom: 1rem;
+        }
+        
+        .alert {
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+        }
+        
+        .alert-warning {
+            background: rgba(255, 152, 0, 0.1);
+            border: 1px solid rgba(255, 152, 0, 0.3);
+            color: #ffa726;
+        }
+        
+        .alert-success {
+            background: rgba(76, 175, 80, 0.1);
+            border: 1px solid rgba(76, 175, 80, 0.3);
+            color: #81c784;
+        }
+        
+        .health-tips {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 15px;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+        
+        .health-tips h4 {
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+        
+        .health-tips ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .health-tips li {
+            padding: 0.5rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+        }
+        
+        .health-tips li::before {
+            content: '💡';
+            position: absolute;
+            left: 0;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #667eea;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* ✅ 수정된 탭 네비게이션 CSS */
+        .tab-navigation {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 2rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 50px;
+            padding: 0.5rem;
+            border: 1px solid var(--border-color);
+        }
+        
+        .tab-button {
+            padding: 1rem 2rem;
+            background: transparent;
+            border: none;
+            border-radius: 25px;
+            color: var(--text-secondary);
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            white-space: nowrap;
+        }
+        
+        .tab-button.active {
+            background: var(--primary-gradient);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .tab-button:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+        }
+        
+        /* ✅ 완전히 새로운 탭 콘텐츠 CSS - 단순하고 확실함 */
+        .tab-content {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .tab-content.active {
+            display: block;
+            opacity: 1;
+            animation: fadeInUp 0.4s ease-out;
+        }
+        
+        /* 🍽️ 식단 관리 전용 CSS */
+        .meal-section {
+            margin-bottom: 2rem;
+        }
+        
+        .meal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding: 1rem;
+            background: var(--glass-bg);
+            border-radius: 15px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .meal-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .meal-calories {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .calorie-info {
+            text-align: center;
+        }
+        
+        .calorie-number {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        
+        .calorie-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+        
+        .calorie-consumed { color: #4facfe; }
+        .calorie-target { color: #fee140; }
+        .calorie-remaining { color: #4ecdc4; }
+        .calorie-over { color: #ff6b6b; }
+        
+        .food-list {
+            margin-bottom: 1rem;
+        }
+        
+        .food-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .food-item-info {
+            flex: 1;
+        }
+        
+        .food-item-name {
+            font-weight: 500;
+            margin-bottom: 0.3rem;
+        }
+        
+        .food-item-details {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        
+        .food-item-calories {
+            font-weight: 600;
+            color: #4facfe;
+            margin-right: 1rem;
+        }
+        
+        .remove-food-btn {
+            background: var(--danger-gradient);
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            color: white;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .remove-food-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+        
+        .add-food-section {
+            border-top: 1px solid var(--border-color);
+            padding-top: 1rem;
+        }
+        
+        .mini-search {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .mini-search-input {
+            flex: 1;
+            padding: 0.8rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+        }
+        
+        .mini-search-btn {
+            padding: 0.8rem 1.5rem;
+            background: var(--primary-gradient);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+        
+        .mini-search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .quick-results {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .quick-result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8rem;
+            margin-bottom: 0.3rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+        
+        .quick-result-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .quick-result-info {
+            flex: 1;
+        }
+        
+        .quick-result-name {
+            font-weight: 500;
+            margin-bottom: 0.2rem;
+        }
+        
+        .quick-result-nutrition {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        
+        .add-btn {
+            background: var(--success-gradient);
+            border: none;
+            border-radius: 20px;
+            padding: 0.5rem 1rem;
+            color: white;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: var(--transition-smooth);
+        }
+        
+        .add-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .daily-summary {
+            background: var(--glass-bg);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .daily-progress {
+            display: flex;
+            justify-content: space-around;
+            margin: 1.5rem 0;
+        }
+        
+        .progress-item {
+            text-align: center;
+        }
+        
+        .progress-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 0.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            position: relative;
+        }
+        
+        .progress-circle.calories { background: conic-gradient(#4facfe 0deg, #4facfe var(--calories-angle, 0deg), rgba(255,255,255,0.1) var(--calories-angle, 0deg)); }
+        .progress-circle.protein { background: conic-gradient(#4ecdc4 0deg, #4ecdc4 var(--protein-angle, 0deg), rgba(255,255,255,0.1) var(--protein-angle, 0deg)); }
+        .progress-circle.carbs { background: conic-gradient(#fee140 0deg, #fee140 var(--carbs-angle, 0deg), rgba(255,255,255,0.1) var(--carbs-angle, 0deg)); }
+        .progress-circle.fat { background: conic-gradient(#fa709a 0deg, #fa709a var(--fat-angle, 0deg), rgba(255,255,255,0.1) var(--fat-angle, 0deg)); }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .title {
+                font-size: 2rem;
+            }
+            
+            .form-grid, .filter-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .food-results {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1 class="title">Diet Healthy Planner</h1>
+            <p class="subtitle">당신의 목표에 맞는 음식을 찾아보세요</p>
+        </div>
+        
+        <!-- ✅ 탭 네비게이션 -->
+        <div class="tab-navigation">
+            <button class="tab-button active" data-tab="health-info">📊 건강정보</button>
+            <button class="tab-button" data-tab="food-search">🔍 음식검색</button>
+            <button class="tab-button" data-tab="meal-planner">🍽️ 식단관리</button>
+        </div>
+        
+        <!-- 📊 건강정보 탭 -->
+        <div id="health-info" class="tab-content active">
+        <div class="glass-card">
+            <h2 class="section-title">기본 정보 입력</h2>
+            <form id="userForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label">성별</label>
+                        <select class="form-select" id="gender" required>
+                            <option value="">성별을 선택하세요</option>
+                            <option value="MALE">남성</option>
+                            <option value="FEMALE">여성</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">나이</label>
+                        <input type="number" class="form-input" id="age" min="10" max="120" placeholder="예: 25" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">키 (cm)</label>
+                        <input type="number" class="form-input" id="height" min="100" max="250" step="0.1" placeholder="예: 170" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">현재 체중 (kg)</label>
+                        <input type="number" class="form-input" id="currentWeight" min="30" max="300" step="0.1" placeholder="예: 70" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">목표 체중 (kg)</label>
+                        <input type="number" class="form-input" id="targetWeight" min="30" max="300" step="0.1" placeholder="예: 65" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">활동 수준</label>
+                        <select class="form-select" id="activityLevel" required>
+                            <option value="">활동 수준을 선택하세요</option>
+                            <option value="SEDENTARY">좌식생활 (운동 거의 안함)</option>
+                            <option value="LIGHT">가벼운 활동 (주 1-3회 운동)</option>
+                            <option value="MODERATE">보통 활동 (주 3-5회 운동)</option>
+                            <option value="ACTIVE">활발한 활동 (주 6-7회 운동)</option>
+                            <option value="VERY_ACTIVE">매우 활발 (하루 2번 운동)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-full">
+                    <span id="submitText">목표 설정하기</span>
+                    <span id="loadingSpinner" class="loading" style="display: none;"></span>
+                </button>
+            </form>
+        </div>
+        
+        <!-- Results Section -->
+        <div id="resultsSection" class="results-section">
+            <div class="glass-card">
+                <h2 class="section-title">내 건강 정보</h2>
+                <div class="stats-grid" id="statsGrid">
+                    <!-- 동적 생성 -->
+                </div>
+                
+                <div id="healthTips" class="health-tips">
+                    <h4>건강 팁</h4>
+                    <ul id="tipsList">
+                        <!-- 동적 생성 -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+        </div>
+        
+        <!-- 🔍 음식검색 탭 -->
+        <div id="food-search" class="tab-content">
+            <!-- Food Search Section -->
+            <div class="glass-card">
+                <h2 class="section-title">음식 검색</h2>
+                <p style="margin-bottom: 1.5rem; color: var(--text-secondary);">
+                    건강한 음식을 검색해보세요. 당신의 목표에 맞는 영양 정보를 제공합니다.
+                </p>
+                
+                <div class="search-container">
+                    <div class="search-icon">🔍</div>
+                    <input type="text" class="search-input" id="foodSearchInput" 
+                           placeholder="음식명을 입력하세요 (예: 닭가슴살, 현미밥, 브로콜리)" 
+                           onkeyup="searchFoods(event)">
+                </div>
+                
+                <!-- 필터 섹션 -->
+                <div class="filter-grid">
+                    <div class="form-group">
+                        <label class="form-label">최대 칼로리 (100g당)</label>
+                        <input type="number" class="form-input" id="maxCalories" placeholder="예: 200">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">최소 단백질 (100g당)</label>
+                        <input type="number" class="form-input" id="minProtein" placeholder="예: 15">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">최대 탄수화물 (100g당)</label>
+                        <input type="number" class="form-input" id="maxCarbs" placeholder="예: 20">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">최대 지방 (100g당)</label>
+                        <input type="number" class="form-input" id="maxFat" placeholder="예: 10">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">최대 당분 (100g당)</label>
+                        <input type="number" class="form-input" id="maxSugar" placeholder="예: 5">
+                    </div>
+                </div>
+                
+                <!-- 필터 검색 버튼 -->
+                <div style="text-align: center; margin-bottom: 2rem;">
+                    <button type="button" class="btn btn-primary" onclick="searchByFilters()" style="margin-right: 1rem;">
+                        🔍 필터로 검색
+                    </button>
+                    <button type="button" class="btn btn-outline" onclick="clearFilters()">
+                        🗑️ 필터 초기화
+                    </button>
+                </div>
+                
+                <!-- 알림 표시 영역 -->
+                <div id="searchAlertContainer" class="alert-container"></div>
+                
+                <div class="food-results" id="foodResults">
+                    <!-- 검색 결과가 여기에 표시됩니다 -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- 🍽️ 식단관리 탭 -->
+        <div id="meal-planner" class="tab-content">
+            <!-- Daily Summary -->
+            <div class="daily-summary">
+                <h2 class="section-title">오늘의 식단 요약</h2>
+                <div class="daily-progress">
+                    <div class="progress-item">
+                        <div class="progress-circle calories" id="caloriesCircle">
+                            <span id="caloriesProgress">0</span>
+                        </div>
+                        <div class="calorie-label">칼로리</div>
+                    </div>
+                    <div class="progress-item">
+                        <div class="progress-circle protein" id="proteinCircle">
+                            <span id="proteinProgress">0g</span>
+                        </div>
+                        <div class="calorie-label">단백질</div>
+                    </div>
+                    <div class="progress-item">
+                        <div class="progress-circle carbs" id="carbsCircle">
+                            <span id="carbsProgress">0g</span>
+                        </div>
+                        <div class="calorie-label">탄수화물</div>
+                    </div>
+                    <div class="progress-item">
+                        <div class="progress-circle fat" id="fatCircle">
+                            <span id="fatProgress">0g</span>
+                        </div>
+                        <div class="calorie-label">지방</div>
+                    </div>
+                </div>
+                <div id="dailySummaryText" class="calorie-label">건강 정보를 먼저 입력해주세요.</div>
+            </div>
+            
+            <!-- Breakfast Section -->
+            <div class="meal-section">
+                <div class="meal-header">
+                    <h3 class="meal-title">🍳 아침</h3>
+                    <div class="meal-calories">
+                        <div class="calorie-info">
+                            <div class="calorie-number calorie-consumed" id="breakfastConsumed">0</div>
+                            <div class="calorie-label">섭취</div>
+                        </div>
+                        <div class="calorie-info">
+                            <div class="calorie-number calorie-target" id="breakfastTarget">-</div>
+                            <div class="calorie-label">목표</div>
+                        </div>
+                        <div class="calorie-info">
+                            <div class="calorie-number calorie-remaining" id="breakfastRemaining">-</div>
+                            <div class="calorie-label">남은</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="food-list" id="breakfastFoods">
+                    <!-- 아침 음식 목록 -->
+                </div>
+                
+                <div class="add-food-section">
+                    <div class="mini-search">
+                        <input type="text" class="mini-search-input" id="breakfastSearch" placeholder="음식명 검색..." onkeyup="miniSearch('BREAKFAST', event)">
+                        <button class="mini-search-btn" onclick="miniSearch('BREAKFAST')">검색</button>
+                    </div>
+                    <div class="quick-results" id="breakfastResults"></div>
+                </div>
+            </div>
+            
+            <!-- Lunch Section -->
+            <div class="meal-section">
+                <div class="meal-header">
+                    <h3 class="meal-title">🍚 점심</h3>
+                    <div class="meal-calories">
+                        <div class="calorie-info">
+                            <div class="calorie-number calorie-consumed" id="lunchConsumed">0</div>
+                            <div class="calorie-label">섭취</div>
+                        </div>
+                        <div class="calorie-info">
+                            <div class="calorie-number calorie-target" id="lunchTarget">-</div>
+                            <div class="calorie-label">목표</div>
+                        </div>
+                        <div class="calorie-info">
+                            <div class="calorie-number calorie-remaining" id="lunchRemaining">-</div>
+                            <div class="calorie-label">남은</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="food-list" id="lunchFoods">
+                    <!-- 점심 음식 목록 -->
+                </div>
+                
+                <div class="add-food-section">
+                    <div class="mini-search">
+                        <input type="text" class="mini-search-input" id="lunchSearch" placeholder="음식명 검색..." onkeyup="miniSearch('LUNCH', event)">
+                        <button class="mini-search-btn" onclick="miniSearch('LUNCH')">검색</button>
+                    </div>
+                    <div class="quick-results" id="lunchResults"></div>
+                </div>
+            </div>
+            
+            <!-- Dinner Section -->
+            <div class="meal-section">
+                <div class="meal-header">
+                    <h3 class="meal-title">🍴 저녁</h3>
+                    <div class="meal-calories">
+                        <div class="calorie-info">
+                            <div class="calorie-number calorie-consumed" id="dinnerConsumed">0</div>
+                            <div class="calorie-label">섭취</div>
+                        </div>
+                        <div class="calorie-info">
+                            <div class="calorie-number calorie-target" id="dinnerTarget">-</div>
+                            <div class="calorie-label">목표</div>
+                        </div>
+                        <div class="calorie-info">
+                            <div class="calorie-number calorie-remaining" id="dinnerRemaining">-</div>
+                            <div class="calorie-label">남은</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="food-list" id="dinnerFoods">
+                    <!-- 저녁 음식 목록 -->
+                </div>
+                
+                <div class="add-food-section">
+                    <div class="mini-search">
+                        <input type="text" class="mini-search-input" id="dinnerSearch" placeholder="음식명 검색..." onkeyup="miniSearch('DINNER', event)">
+                        <button class="mini-search-btn" onclick="miniSearch('DINNER')">검색</button>
+                    </div>
+                    <div class="quick-results" id="dinnerResults"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // ✅ 완전히 새로 작성된 단순하고 확실한 탭 시스템
+        function initializeTabs() {
+            console.log('🚀 탭 시스템 초기화 시작');
+            
+            const tabButtons = document.querySelectorAll('.tab-button');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            console.log(`✅ 찾은 탭 버튼: ${tabButtons.length}개`);
+            console.log(`✅ 찾은 탭 콘텐츠: ${tabContents.length}개`);
+            
+            // 각 탭 버튼에 클릭 이벤트 추가
+            tabButtons.forEach((button, index) => {
+                const targetTab = button.getAttribute('data-tab');
+                console.log(`📝 탭 버튼 ${index}: ${button.textContent.trim()} → ${targetTab}`);
+                
+                button.addEventListener('click', function() {
+                    console.log(`🔥 탭 클릭: ${targetTab}`);
+                    
+                    // 모든 탭 버튼에서 active 클래스 제거
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    
+                    // 모든 탭 콘텐츠에서 active 클래스 제거
+                    tabContents.forEach(content => content.classList.remove('active'));
+                    
+                    // 클릭된 버튼에 active 클래스 추가
+                    button.classList.add('active');
+                    
+                    // 해당 콘텐츠에 active 클래스 추가
+                    const targetContent = document.getElementById(targetTab);
+                    if (targetContent) {
+                        targetContent.classList.add('active');
+                        console.log(`✅ ${targetTab} 탭이 활성화되었습니다!`);
+                        
+                        // 특별한 초기화가 필요한 탭들
+                        if (targetTab === 'meal-planner') {
+                            loadTodayMeals();
+                        } else if (targetTab === 'food-search') {
+                            initializeFoodSearch();
+                        }
+                    } else {
+                        console.error(`❌ ${targetTab} 콘텐츠를 찾을 수 없습니다!`);
+                    }
+                });
+            });
+            
+            console.log('🎉 탭 시스템 초기화 완료!');
+        }
+        
+        // 사용자 정보 저장 및 처리
+        document.getElementById('userForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitText');
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            
+            submitBtn.style.display = 'none';
+            loadingSpinner.style.display = 'inline-block';
+            
+            const userInput = {
+                gender: document.getElementById('gender').value,
+                age: parseInt(document.getElementById('age').value),
+                height: parseFloat(document.getElementById('height').value),
+                currentWeight: parseFloat(document.getElementById('currentWeight').value),
+                targetWeight: parseFloat(document.getElementById('targetWeight').value),
+                activityLevel: document.getElementById('activityLevel').value
+            };
+            
+            try {
+                const response = await fetch('/api/user-input/save', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(userInput)
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayResults(data);
+                } else if (data.warning) {
+                    showAlert(data.message, 'warning');
+                    if (data.healthAdvice) {
+                        showAlert(data.healthAdvice, 'warning');
+                    }
+                } else {
+                    showAlert(data.message || '오류가 발생했습니다.', 'warning');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('서버 연결 오류가 발생했습니다.', 'warning');
+            } finally {
+                submitBtn.style.display = 'inline';
+                loadingSpinner.style.display = 'none';
+            }
+        });
+        
+        function displayResults(data) {
+            const resultsSection = document.getElementById('resultsSection');
+            const statsGrid = document.getElementById('statsGrid');
+            const tipsList = document.getElementById('tipsList');
+            
+            // 통계 정보 표시
+            const stats = [
+                { label: '기초대사율', value: `${data.calculatedInfo.bmr}kcal`, desc: 'BMR' },
+                { label: '일일 소모 칼로리', value: `${data.calculatedInfo.tdee}kcal`, desc: 'TDEE' },
+                { label: '목표 칼로리', value: `${data.calculatedInfo.targetCalories}kcal`, desc: '하루 섭취량' },
+                { label: '현재 BMI', value: data.calculatedInfo.currentBMI, desc: '체질량지수' },
+                { label: '목표 BMI', value: data.calculatedInfo.targetBMI, desc: '목표 지수' },
+                { label: '예상 기간', value: `${data.calculatedInfo.estimatedWeeksToGoal}주`, desc: '목표 달성' }
+            ];
+            
+            statsGrid.innerHTML = stats.map(stat => `
+                <div class="stat-item">
+                    <div class="stat-value">${stat.value}</div>
+                    <div class="stat-label">${stat.label}</div>
+                </div>
+            `).join('');
+            
+            // 건강 팁 표시
+            if (data.healthTips) {
+                tipsList.innerHTML = data.healthTips.map(tip => `<li>${tip}</li>`).join('');
+            }
+            
+            resultsSection.classList.add('show');
+            showAlert('목표 설정이 완료되었습니다!', 'success');
+        }
+        
+        // 🔍 음식 검색 초기화
+        function initializeFoodSearch() {
+            displayEmptyResults();
+        }
+        
+        function showAlert(message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            
+            const container = document.querySelector('.container');
+            container.insertBefore(alertDiv, container.firstChild);
+            
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 5000);
+        }
+        
+        function showSearchAlert(message, type) {
+            const alertContainer = document.getElementById('searchAlertContainer');
+            
+            // 기존 알림 제거
+            alertContainer.innerHTML = '';
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            
+            alertContainer.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 5000);
+        }
+        
+        async function searchFoods(event) {
+            if (event && event.key !== 'Enter') return;
+            
+            const keyword = document.getElementById('foodSearchInput').value.trim();
+            if (keyword.length < 1) {
+                showSearchAlert('검색할 음식명을 입력해주세요.', 'warning');
+                return;
+            }
+            
+            try {
+                const url = `/api/foods/search?keyword=${encodeURIComponent(keyword)}`;
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.error) {
+                    showSearchAlert(data.error, 'warning');
+                    return;
+                }
+                
+                if (data.foods && data.foods.length > 0) {
+                    displayFoodResults(data.foods);
+                    showSearchAlert(`"${keyword}"로 ${data.foods.length}개의 음식을 찾았습니다.`, 'success');
+                } else {
+                    displayEmptyResults();
+                    showSearchAlert('검색 결과가 없습니다. 다른 키워드로 시도해보세요.', 'warning');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showSearchAlert('검색 중 오류가 발생했습니다.', 'warning');
+            }
+        }
+        
+        async function searchByFilters() {
+            const maxCalories = document.getElementById('maxCalories').value.trim();
+            const minProtein = document.getElementById('minProtein').value.trim();
+            const maxCarbs = document.getElementById('maxCarbs').value.trim();
+            const maxFat = document.getElementById('maxFat').value.trim();
+            const maxSugar = document.getElementById('maxSugar').value.trim();
+            
+            const hasFilter = maxCalories !== '' || minProtein !== '' || maxCarbs !== '' || maxFat !== '' || maxSugar !== '';
+            
+            if (!hasFilter) {
+                showSearchAlert('최소 하나의 영양소 조건을 설정해주세요.', 'warning');
+                return;
+            }
+            
+            try {
+                let url = '/api/foods/search?';
+                if (maxCalories !== '') url += `maxCalories=${maxCalories}&`;
+                if (minProtein !== '') url += `minProtein=${minProtein}&`;
+                if (maxCarbs !== '') url += `maxCarbs=${maxCarbs}&`;
+                if (maxFat !== '') url += `maxFat=${maxFat}&`;
+                if (maxSugar !== '') url += `maxSugar=${maxSugar}&`;
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.error) {
+                    showSearchAlert(data.error, 'warning');
+                    return;
+                }
+                
+                if (data.foods && data.foods.length > 0) {
+                    displayFoodResults(data.foods);
+                    showSearchAlert(`필터 조건에 맞는 ${data.foods.length}개의 음식을 찾았습니다.`, 'success');
+                } else {
+                    displayEmptyResults();
+                    showSearchAlert('필터 조건에 맞는 음식이 없습니다. 조건을 조정해보세요.', 'warning');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showSearchAlert('검색 중 오류가 발생했습니다.', 'warning');
+            }
+        }
+        
+        function clearFilters() {
+            document.getElementById('maxCalories').value = '';
+            document.getElementById('minProtein').value = '';
+            document.getElementById('maxCarbs').value = '';
+            document.getElementById('maxFat').value = '';
+            document.getElementById('maxSugar').value = '';
+            
+            displayEmptyResults();
+            showSearchAlert('필터가 초기화되었습니다.', 'success');
+        }
+        
+        function displayFoodResults(foods) {
+            const resultsContainer = document.getElementById('foodResults');
+            
+            resultsContainer.innerHTML = foods.map(food => `
+                <div class="food-card">
+                    <h3 class="food-name">${food.name || '음식명 없음'}</h3>
+                    <p class="food-category">${food.categoryName || '기타'}</p>
+                    <div class="nutrition-info">
+                        <div class="nutrition-badge">
+                            <div class="nutrition-badge-value" style="color: #ff6b6b;">${Math.round(food.caloriesPer100g || 0)}</div>
+                            <div class="nutrition-badge-label">칼로리</div>
+                        </div>
+                        <div class="nutrition-badge">
+                            <div class="nutrition-badge-value" style="color: #4ecdc4;">${(food.proteinPer100g || 0).toFixed(1)}</div>
+                            <div class="nutrition-badge-label">단백질</div>
+                        </div>
+                        <div class="nutrition-badge">
+                            <div class="nutrition-badge-value" style="color: #45b7d1;">${(food.carbsPer100g || 0).toFixed(1)}</div>
+                            <div class="nutrition-badge-label">탄수화물</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function displayEmptyResults() {
+            const resultsContainer = document.getElementById('foodResults');
+            resultsContainer.innerHTML = `
+                <div style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: var(--text-secondary);">
+                    <p>검색할 음식명을 입력하거나 영양소 조건을 설정해주세요.</p>
+                    <p>예: 현미밥, 닭가슴살, 브로콜리</p>
+                </div>
+            `;
+        }
+        
+        // 🍽️ 오늘의 식단 로드
+        async function loadTodayMeals() {
+            try {
+                const response = await fetch('/api/meals/today');
+                const data = await response.json();
+                
+                if (data.success) {
+                    updateMealDisplay(data);
+                } else {
+                    updateDailySummary(null);
+                }
+            } catch (error) {
+                console.error('식단 로드 실패:', error);
+                updateDailySummary(null);
+            }
+        }
+        
+        // 🔍 끼니별 미니 검색
+        async function miniSearch(mealType, event) {
+            if (event && event.key !== 'Enter') return;
+            
+            const searchInput = document.getElementById(mealType.toLowerCase() + 'Search');
+            const resultsContainer = document.getElementById(mealType.toLowerCase() + 'Results');
+            const keyword = searchInput.value.trim();
+            
+            if (keyword.length < 1) {
+                resultsContainer.innerHTML = '';
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/foods/search?keyword=${encodeURIComponent(keyword)}&limit=5`);
+                const data = await response.json();
+                
+                if (data.foods && data.foods.length > 0) {
+                    displayQuickResults(data.foods, mealType, resultsContainer);
+                } else {
+                    resultsContainer.innerHTML = '<div style="padding: 1rem; text-align: center; color: var(--text-secondary);">검색 결과가 없습니다.</div>';
+                }
+            } catch (error) {
+                console.error('검색 오류:', error);
+                resultsContainer.innerHTML = '<div style="padding: 1rem; text-align: center; color: var(--text-secondary);">검색 중 오류가 발생했습니다.</div>';
+            }
+        }
+        
+        function displayQuickResults(foods, mealType, container) {
+            container.innerHTML = foods.map(food => `
+                <div class="quick-result-item" onclick="promptAmount(${food.id}, '${mealType}', '${food.name}')">
+                    <div class="quick-result-info">
+                        <div class="quick-result-name">${food.name}</div>
+                        <div class="quick-result-nutrition">
+                            ${Math.round(food.caloriesPer100g || 0)}kcal | 
+                            단백질 ${(food.proteinPer100g || 0).toFixed(1)}g | 
+                            탄수화물 ${(food.carbsPer100g || 0).toFixed(1)}g
+                        </div>
+                    </div>
+                    <button class="add-btn">추가</button>
+                </div>
+            `).join('');
+        }
+        
+        function promptAmount(foodId, mealType, foodName) {
+            const amount = prompt(`${foodName}의 섭취량을 입력하세요 (g):`, '100');
+            
+            if (amount !== null && amount.trim() !== '') {
+                const numAmount = parseFloat(amount);
+                if (numAmount > 0 && numAmount <= 1000) {
+                    addFoodToMeal(foodId, mealType, numAmount);
+                } else {
+                    alert('1g ~ 1000g 사이의 값을 입력해주세요.');
+                }
+            }
+        }
+        
+        async function addFoodToMeal(foodId, mealType, amount) {
+            try {
+                const response = await fetch('/api/meals/add', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        foodId: foodId,
+                        mealType: mealType,
+                        amount: amount
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    updateMealDisplay(data);
+                    document.getElementById(mealType.toLowerCase() + 'Search').value = '';
+                    document.getElementById(mealType.toLowerCase() + 'Results').innerHTML = '';
+                } else {
+                    alert(data.error || '음식 추가 중 오류가 발생했습니다.');
+                }
+            } catch (error) {
+                console.error('음식 추가 오류:', error);
+                alert('음식 추가 중 오류가 발생했습니다.');
+            }
+        }
+        
+        async function removeFoodFromMeal(mealRecordId) {
+            if (!confirm('이 음식을 삭제하시겠습니까?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/meals/${mealRecordId}`, {
+                    method: 'DELETE'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    updateMealDisplay(data);
+                } else {
+                    alert(data.error || '음식 삭제 중 오류가 발생했습니다.');
+                }
+            } catch (error) {
+                console.error('음식 삭제 오류:', error);
+                alert('음식 삭제 중 오류가 발생했습니다.');
+            }
+        }
+        
+        function updateMealDisplay(data) {
+            console.log('🔍 updateMealDisplay 호출됨:', data); // 디버깅용
+            
+            if (!data.meals) {
+                updateDailySummary(null);
+                return;
+            }
+            
+            const meals = data.meals;
+            
+            updateMealSection('breakfast', meals.breakfast);
+            updateMealSection('lunch', meals.lunch);
+            updateMealSection('dinner', meals.dinner);
+            
+            // 영양소 정보 포함하여 전달
+            const summaryData = {
+                totalTarget: data.totalTarget,
+                totalConsumed: data.totalConsumed,
+                totalRemaining: data.totalRemaining,
+                totalProtein: data.totalProtein,
+                totalCarbs: data.totalCarbs,
+                totalFat: data.totalFat
+            };
+            
+            console.log('🥗 영양소 데이터 전달:', summaryData); // 디버깅용
+            updateDailySummary(summaryData);
+        }
+        
+        function updateMealSection(mealType, mealData) {
+            const consumedElement = document.getElementById(mealType + 'Consumed');
+            const targetElement = document.getElementById(mealType + 'Target');
+            const remainingElement = document.getElementById(mealType + 'Remaining');
+            const foodsContainer = document.getElementById(mealType + 'Foods');
+            
+            if (consumedElement) consumedElement.textContent = mealData.consumed || 0;
+            if (targetElement) targetElement.textContent = mealData.target || '-';
+            
+            if (remainingElement) {
+                const remaining = mealData.remaining || 0;
+                remainingElement.textContent = remaining;
+                remainingElement.className = remaining >= 0 ? 'calorie-number calorie-remaining' : 'calorie-number calorie-over';
+            }
+            
+            if (foodsContainer) {
+                if (mealData.foods && mealData.foods.length > 0) {
+                    foodsContainer.innerHTML = mealData.foods.map(food => `
+                        <div class="food-item">
+                            <div class="food-item-info">
+                                <div class="food-item-name">${food.foodName || '음식명 없음'}</div>
+                                <div class="food-item-details">
+                                    ${food.amount}g | 단백질 ${(food.calculatedProtein || 0).toFixed(1)}g | 탄수화물 ${(food.calculatedCarbs || 0).toFixed(1)}g
+                                </div>
+                            </div>
+                            <div class="food-item-calories">${Math.round(food.calculatedCalories || 0)}kcal</div>
+                            <button class="remove-food-btn" onclick="removeFoodFromMeal(${food.id})" title="삭제">×</button>
+                        </div>
+                    `).join('');
+                } else {
+                    foodsContainer.innerHTML = '<div style="padding: 1rem; text-align: center; color: var(--text-secondary);">추가된 음식이 없습니다.</div>';
+                }
+            }
+        }
+        
+        function updateDailySummary(summaryData) {
+            console.log('📈 updateDailySummary 호출됨:', summaryData); // 디버깅용
+            
+            const summaryText = document.getElementById('dailySummaryText');
+            
+            if (!summaryData) {
+                summaryText.textContent = '건강 정보를 먼저 입력해주세요.';
+                
+                ['breakfast', 'lunch', 'dinner'].forEach(mealType => {
+                    const targetElement = document.getElementById(mealType + 'Target');
+                    const consumedElement = document.getElementById(mealType + 'Consumed');
+                    const remainingElement = document.getElementById(mealType + 'Remaining');
+                    
+                    if (targetElement) targetElement.textContent = '-';
+                    if (consumedElement) consumedElement.textContent = '0';
+                    if (remainingElement) remainingElement.textContent = '-';
+                });
+                
+                // 영양소 원형 그래프 초기화
+                resetNutritionCircles();
+                return;
+            }
+            
+            const consumed = summaryData.totalConsumed || 0;
+            const target = summaryData.totalTarget || 0;
+            const remaining = summaryData.totalRemaining || 0;
+            
+            // 영양소 정보
+            const protein = summaryData.totalProtein || 0;
+            const carbs = summaryData.totalCarbs || 0;
+            const fat = summaryData.totalFat || 0;
+            
+            console.log('🥩 영양소 값들:', { protein, carbs, fat }); // 디버깅용
+            
+            summaryText.innerHTML = `
+                목표: <strong>${target}kcal</strong> | 
+                섭취: <strong style="color: #4facfe;">${consumed}kcal</strong> | 
+                ${remaining >= 0 ? 
+                    `남은량: <strong style="color: #4ecdc4;">${remaining}kcal</strong>` : 
+                    `초과: <strong style="color: #ff6b6b;">${Math.abs(remaining)}kcal</strong>`
+                }
+            `;
+            
+            // 칼로리 원형 그래프 업데이트
+            updateNutritionCircle('calories', consumed, target, consumed + 'kcal');
+            
+            // 영양소 목표량 계산 (체중 70kg 기준)
+            // 실제로는 사용자 체중에 따라 달라지지만, 일반적인 목표량 사용
+            const proteinTarget = Math.round(target * 0.2 / 4); // 칼로리의 20%를 단백질로 (1g = 4kcal)
+            const carbsTarget = Math.round(target * 0.5 / 4);   // 칼로리의 50%를 탄수화물로 (1g = 4kcal)
+            const fatTarget = Math.round(target * 0.3 / 9);     // 칼로리의 30%를 지방으로 (1g = 9kcal)
+            
+            console.log('🎯 목표량 계산:', { proteinTarget, carbsTarget, fatTarget }); // 디버깅용
+            
+            // 영양소 원형 그래프 업데이트
+            updateNutritionCircle('protein', protein, proteinTarget, protein.toFixed(1) + 'g');
+            updateNutritionCircle('carbs', carbs, carbsTarget, carbs.toFixed(1) + 'g');
+            updateNutritionCircle('fat', fat, fatTarget, fat.toFixed(1) + 'g');
+        }
+        
+        function updateNutritionCircle(type, current, target, displayText) {
+            console.log(`📉 updateNutritionCircle 호출: ${type}`, { current, target, displayText }); // 디버깅용
+            
+            const progressElement = document.getElementById(type + 'Progress');
+            const circleElement = document.getElementById(type + 'Circle');
+            
+            console.log(`🔍 요소 찾기: ${type}Progress, ${type}Circle`, { progressElement, circleElement }); // 디버깅용
+            
+            if (progressElement) {
+                progressElement.textContent = displayText;
+                console.log(`✅ ${type} 텍스트 업데이트: ${displayText}`);
+            } else {
+                console.log(`❌ ${type}Progress 요소를 찾을 수 없음`);
+            }
+            
+            if (circleElement && target > 0) {
+                const percentage = Math.min((current / target) * 100, 100);
+                const angle = percentage * 3.6; // 360도 대비 진행률
+                console.log(`📊 ${type} 그래프 업데이트: ${percentage.toFixed(1)}% (${angle.toFixed(1)}deg)`);
+                circleElement.style.setProperty(`--${type}-angle`, `${angle}deg`);
+            } else {
+                if (!circleElement) {
+                    console.log(`❌ ${type}Circle 요소를 찾을 수 없음`);
+                }
+                if (target <= 0) {
+                    console.log(`⚠️ ${type} 목표값이 0 이하: ${target}`);
+                }
+            }
+        }
+        
+        function resetNutritionCircles() {
+            const types = ['calories', 'protein', 'carbs', 'fat'];
+            const defaultTexts = ['0kcal', '0g', '0g', '0g'];
+            
+            types.forEach((type, index) => {
+                const progressElement = document.getElementById(type + 'Progress');
+                const circleElement = document.getElementById(type + 'Circle');
+                
+                if (progressElement) {
+                    progressElement.textContent = defaultTexts[index];
+                }
+                
+                if (circleElement) {
+                    circleElement.style.setProperty(`--${type}-angle`, '0deg');
+                }
+            });
+        }
+        
+        // ✅ 페이지 로드 시 실행
+        window.addEventListener('load', async function() {
+            console.log('🚀 페이지 로드 완료 - 초기화 시작');
+            
+            // 탭 시스템 초기화가 가장 먼저 실행되어야 함
+            initializeTabs();
+            
+            // 음식 검색 초기화
+            initializeFoodSearch();
+            
+            // 기존 사용자 정보 로드 시도
+            try {
+                const response = await fetch('/api/user-input/info');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success && data.userInfo) {
+                        const userInfo = data.userInfo;
+                        document.getElementById('gender').value = userInfo.gender || '';
+                        document.getElementById('age').value = userInfo.age || '';
+                        document.getElementById('height').value = userInfo.height || '';
+                        document.getElementById('currentWeight').value = userInfo.currentWeight || '';
+                        document.getElementById('targetWeight').value = userInfo.targetWeight || '';
+                        document.getElementById('activityLevel').value = userInfo.activityLevel || '';
+                        
+                        displayResults(data);
+                    }
+                }
+            } catch (error) {
+                console.log('저장된 사용자 정보가 없습니다.');
+            }
+            
+            console.log('🎉 페이지 초기화 완료!');
+        });
+    </script>
+</body>
+</html>

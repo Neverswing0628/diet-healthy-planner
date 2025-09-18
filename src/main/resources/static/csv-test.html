@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🍽️ CSV 음식 데이터 로더 테스트</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            padding: 30px;
+        }
+        
+        .section {
+            background: #f8f9fa;
+            margin-bottom: 25px;
+            padding: 25px;
+            border-radius: 10px;
+            border-left: 5px solid #007bff;
+        }
+        
+        .section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin: 5px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,123,255,0.3);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,123,255,0.4);
+        }
+        
+        .btn.danger {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+        }
+        
+        .btn.success {
+            background: linear-gradient(135deg, #28a745, #1e7e34);
+        }
+        
+        .result-box {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .search-form {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .search-input {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-ok { background-color: #28a745; }
+        .status-warning { background-color: #ffc107; }
+        .status-error { background-color: #dc3545; }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-left: 4px solid #007bff;
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #007bff;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍽️ CSV 음식 데이터 로더 테스트</h1>
+            <p>Spring Boot 다이어트 플래너 - 14,000개 음식 데이터 검증</p>
+        </div>
+        
+        <div class="main-content">
+            <!-- 시스템 상태 확인 -->
+            <div class="section">
+                <h2>🔍 시스템 상태 확인</h2>
+                <button class="btn" onclick="checkSystemStatus()">상태 확인</button>
+                <button class="btn success" onclick="checkTables()">테이블 정보</button>
+                <div id="systemStatus" class="result-box" style="display: none;"></div>
+            </div>
+            
+            <!-- 음식 검색 테스트 -->
+            <div class="section">
+                <h2>🍗 음식 검색 테스트</h2>
+                <div class="search-form">
+                    <input type="text" id="searchInput" class="search-input" placeholder="검색할 음식명을 입력하세요 (예: 치킨, 라면, 김치)" value="치킨">
+                    <button class="btn" onclick="searchFood()">검색</button>
+                    <button class="btn success" onclick="searchChicken()">치킨 검색</button>
+                    <button class="btn success" onclick="searchRamen()">라면 검색</button>
+                </div>
+                <div id="searchResults" class="result-box" style="display: none;"></div>
+            </div>
+            
+            <!-- CSV 데이터 관리 -->
+            <div class="section">
+                <h2>🔄 CSV 데이터 관리</h2>
+                <button class="btn danger" onclick="reloadCSV()">CSV 강제 리로드</button>
+                <button class="btn" onclick="getPopularFoods()">인기 음식 TOP 10</button>
+                <div id="csvManagement" class="result-box" style="display: none;"></div>
+            </div>
+            
+            <!-- 빠른 테스트 -->
+            <div class="section">
+                <h2>⚡ 빠른 검증 테스트</h2>
+                <button class="btn success" onclick="runQuickTest()">전체 테스트 실행</button>
+                <div id="quickTestResults" class="result-box" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = '';
+        
+        // 로딩 표시 함수
+        function showLoading(elementId) {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+            element.innerHTML = '<span class="loading"></span>로딩 중...';
+        }
+        
+        // 결과 표시 함수
+        function showResult(elementId, data, title = '') {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+            
+            let result = title ? `=== ${title} ===\n\n` : '';
+            result += typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+            element.textContent = result;
+        }
+        
+        // API 호출 함수
+        async function callAPI(url, method = 'GET', body = null) {
+            try {
+                const options = {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                };
+                
+                if (body && method === 'POST') {
+                    options.body = JSON.stringify(body);
+                }
+                
+                const response = await fetch(url, options);
+                return await response.json();
+            } catch (error) {
+                console.error('API 호출 오류:', error);
+                return { error: error.message };
+            }
+        }
+        
+        // 시스템 상태 확인
+        async function checkSystemStatus() {
+            showLoading('systemStatus');
+            const data = await callAPI('/debug/status');
+            showResult('systemStatus', data, '시스템 상태');
+        }
+        
+        // 테이블 정보 확인
+        async function checkTables() {
+            showLoading('systemStatus');
+            const data = await callAPI('/debug/tables');
+            showResult('systemStatus', data, '데이터베이스 테이블 정보');
+        }
+        
+        // 음식 검색
+        async function searchFood() {
+            const keyword = document.getElementById('searchInput').value.trim();
+            if (!keyword) {
+                alert('검색어를 입력하세요.');
+                return;
+            }
+            
+            showLoading('searchResults');
+            const data = await callAPI(`/debug/search?keyword=${encodeURIComponent(keyword)}`);
+            showResult('searchResults', data, `"${keyword}" 검색 결과`);
+        }
+        
+        // 치킨 검색
+        async function searchChicken() {
+            showLoading('searchResults');
+            const data = await callAPI('/debug/search/chicken');
+            showResult('searchResults', data, '치킨 검색 결과');
+        }
+        
+        // 라면 검색
+        async function searchRamen() {
+            showLoading('searchResults');
+            const data = await callAPI('/debug/search/ramen');
+            showResult('searchResults', data, '라면 검색 결과');
+        }
+        
+        // CSV 리로드
+        async function reloadCSV() {
+            if (!confirm('CSV 데이터를 다시 로드하시겠습니까? (시간이 오래 걸릴 수 있습니다)')) {
+                return;
+            }
+            
+            showLoading('csvManagement');
+            const data = await callAPI('/debug/reload-csv', 'POST');
+            showResult('csvManagement', data, 'CSV 리로드 결과');
+        }
+        
+        // 인기 음식 조회
+        async function getPopularFoods() {
+            showLoading('csvManagement');
+            const data = await callAPI('/debug/popular');
+            showResult('csvManagement', data, '인기 음식 TOP 10');
+        }
+        
+        // 빠른 테스트 실행
+        async function runQuickTest() {
+            showLoading('quickTestResults');
+            
+            let results = '';
+            
+            // 1. 시스템 상태 확인
+            results += '=== 1. 시스템 상태 확인 ===\n';
+            const systemStatus = await callAPI('/debug/status');
+            results += `데이터베이스 연결: ${systemStatus.database_connected ? '✅' : '❌'}\n`;
+            results += `총 음식 수: ${systemStatus.total_foods}개\n`;
+            results += `CSV 로드 상태: ${systemStatus.csv_loaded ? '✅ 완료' : '❌ 미완료'}\n\n`;
+            
+            // 2. 주요 검색 테스트
+            results += '=== 2. 주요 음식 검색 테스트 ===\n';
+            const testKeywords = ['치킨', '라면', '김치', '우유', '밥'];
+            
+            for (const keyword of testKeywords) {
+                const searchResult = await callAPI(`/debug/search?keyword=${encodeURIComponent(keyword)}`);
+                results += `🔍 "${keyword}": ${searchResult.result_count}개 검색됨\n`;
+            }
+            
+            results += '\n=== 3. 치킨 상세 검색 ===\n';
+            const chickenResult = await callAPI('/debug/search/chicken');
+            if (chickenResult.sample_foods && chickenResult.sample_foods.length > 0) {
+                chickenResult.sample_foods.forEach((food, index) => {
+                    results += `${index + 1}. ${food.name} (${food.calories}kcal/100g)\n`;
+                });
+            }
+            
+            results += '\n=== 테스트 완료 ===\n';
+            results += `총 음식 데이터: ${systemStatus.total_foods}개\n`;
+            results += `CSV 로드 여부: ${systemStatus.csv_loaded ? '성공' : '실패'}\n`;
+            results += systemStatus.csv_loaded ? 
+                '🎉 모든 테스트 통과! CSV 데이터가 정상적으로 로드되었습니다.' : 
+                '⚠️ CSV 데이터 로드가 완료되지 않았습니다. 서버 로그를 확인하세요.';
+            
+            showResult('quickTestResults', results);
+        }
+        
+        // Enter 키 이벤트
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchFood();
+            }
+        });
+        
+        // 페이지 로드 시 자동 테스트
+        window.addEventListener('load', function() {
+            setTimeout(runQuickTest, 1000);
+        });
+    </script>
+</body>
+</html>

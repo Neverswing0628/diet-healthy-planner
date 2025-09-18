@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="inflearn_spring_project1.diet_healthy_planner.mapper.FoodMapper">
+
+    <!-- 🔧 H2 호환 컬럼 매핑 -->
+    <resultMap id="foodResultMap" type="Food">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="categoryId" column="category_id"/>
+        
+        <!-- 실제 H2 스키마에 존재하는 영양성분만 매핑 -->
+        <result property="caloriesPer100g" column="calories_per_100g"/>
+        <result property="proteinPer100g" column="protein_per_100g"/>
+        <result property="carbsPer100g" column="carbs_per_100g"/>
+        <result property="fatPer100g" column="fat_per_100g"/>
+        <result property="sugarPer100g" column="sugar_per_100g"/>
+        <result property="fiberPer100g" column="fiber_per_100g"/>
+        
+        <!-- 조인된 정보 -->
+        <result property="categoryName" column="category_name"/>
+        
+        <!-- 타임스탬프 -->
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <!-- 🔧 H2 호환: CSV 로더용 모든 음식 조회 (페이징 없음) -->
+    <select id="findAll" resultMap="foodResultMap">
+        <![CDATA[
+        SELECT 
+            f.id, f.name, f.category_id,
+            f.calories_per_100g, f.protein_per_100g, f.carbs_per_100g, 
+            f.fat_per_100g, f.sugar_per_100g, f.fiber_per_100g,
+            f.created_at,
+            fc.name as category_name
+        FROM foods f
+        LEFT JOIN food_categories fc ON f.category_id = fc.id
+        ORDER BY f.id
+        ]]>
+    </select>
+
+    <!-- 🔧 H2 호환: CSV 로더용 음식 추가 -->
+    <insert id="insert" parameterType="Food" useGeneratedKeys="true" keyProperty="id">
+        <![CDATA[
+        INSERT INTO foods (
+            name, category_id, 
+            calories_per_100g, protein_per_100g, carbs_per_100g, 
+            fat_per_100g, sugar_per_100g, fiber_per_100g,
+            created_at
+        ) VALUES (
+            #{name}, #{categoryId}, 
+            #{caloriesPer100g}, #{proteinPer100g}, #{carbsPer100g}, 
+            #{fatPer100g}, #{sugarPer100g}, #{fiberPer100g},
+            CURRENT_TIMESTAMP
+        )
+        ]]>
+    </insert>
+
+    <!-- 🔧 중복 제거된 음식명 검색 (H2 호환) -->
+    <select id="searchFoodsByName" resultMap="foodResultMap">
+        <![CDATA[
+        SELECT 
+            f.id, f.name, f.category_id,
+            f.calories_per_100g, f.protein_per_100g, f.carbs_per_100g, 
+            f.fat_per_100g, f.sugar_per_100g, f.fiber_per_100g,
+            f.created_at, fc.name as category_name
+        FROM foods f
+        LEFT JOIN food_categories fc ON f.category_id = fc.id
+        WHERE f.name LIKE CONCAT('%', #{keyword}, '%')
+        ORDER BY 
+            CASE 
+                WHEN f.name = #{keyword} THEN 1
+                WHEN f.name LIKE CONCAT(#{keyword}, '%') THEN 2
+                WHEN f.name LIKE CONCAT('%', #{keyword}, '%') THEN 3
+                ELSE 4
+            END,
+            f.name
+        LIMIT #{limit} OFFSET #{offset}
+        ]]>
+    </select>
+
+    <!-- 🔧 검색 결과 총 개수 (H2 호환) -->
+    <select id="countSearchResults" resultType="int">
+        <![CDATA[
+        SELECT COUNT(DISTINCT f.name)
+        FROM foods f
+        WHERE f.name LIKE CONCAT('%', #{keyword}, '%')
+        ]]>
+    </select>
+
+    <!-- 🔧 모든 음식 조회 (H2 호환) -->
+    <select id="findAllFoods" resultMap="foodResultMap">
+        <![CDATA[
+        SELECT 
+            f.id, f.name, f.category_id,
+            f.calories_per_100g, f.protein_per_100g, f.carbs_per_100g, 
+            f.fat_per_100g, f.sugar_per_100g, f.fiber_per_100g,
+            f.created_at, fc.name as category_name
+        FROM foods f
+        LEFT JOIN food_categories fc ON f.category_id = fc.id
+        ORDER BY f.name
+        LIMIT #{limit} OFFSET #{offset}
+        ]]>
+    </select>
+
+    <!-- 🔧 모든 음식 총 개수 (H2 호환) -->
+    <select id="countAllFoods" resultType="int">
+        <![CDATA[
+        SELECT COUNT(DISTINCT f.name) FROM foods f
+        ]]>
+    </select>
+
+    <!-- 🔧 필터 검색 (H2 호환) -->
+    <select id="searchFoodsByFilters" resultMap="foodResultMap">
+        <![CDATA[
+        SELECT 
+            f.id, f.name, f.category_id,
+            f.calories_per_100g, f.protein_per_100g, f.carbs_per_100g, 
+            f.fat_per_100g, f.sugar_per_100g, f.fiber_per_100g,
+            f.created_at, fc.name as category_name
+        FROM foods f
+        LEFT JOIN food_categories fc ON f.category_id = fc.id
+        ]]>
+        <where>
+            <if test="keyword != null and keyword != ''">
+                f.name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="maxCalories != null">
+                AND (f.calories_per_100g IS NULL OR f.calories_per_100g &lt;= #{maxCalories})
+            </if>
+            <if test="minProtein != null">
+                AND f.protein_per_100g IS NOT NULL AND f.protein_per_100g &gt;= #{minProtein}
+            </if>
+            <if test="maxCarbs != null">
+                AND (f.carbs_per_100g IS NULL OR f.carbs_per_100g &lt;= #{maxCarbs})
+            </if>
+            <if test="maxFat != null">
+                AND (f.fat_per_100g IS NULL OR f.fat_per_100g &lt;= #{maxFat})
+            </if>
+            <if test="maxSugar != null">
+                AND (f.sugar_per_100g IS NULL OR f.sugar_per_100g &lt;= #{maxSugar})
+            </if>
+        </where>
+        <![CDATA[
+        ORDER BY 
+        ]]>
+        <if test="keyword != null and keyword != ''">
+            <![CDATA[
+            CASE 
+                WHEN f.name = #{keyword} THEN 1
+                WHEN f.name LIKE CONCAT(#{keyword}, '%') THEN 2
+                WHEN f.name LIKE CONCAT('%', #{keyword}, '%') THEN 3
+                ELSE 4
+            END,
+            ]]>
+        </if>
+        <![CDATA[
+        f.name
+        LIMIT #{limit} OFFSET #{offset}
+        ]]>
+    </select>
+
+    <!-- 🔧 필터 검색 결과 총 개수 (H2 호환) -->
+    <select id="countFilteredResults" resultType="int">
+        <![CDATA[
+        SELECT COUNT(DISTINCT f.name)
+        FROM foods f
+        ]]>
+        <where>
+            <if test="keyword != null and keyword != ''">
+                f.name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="maxCalories != null">
+                AND (f.calories_per_100g IS NULL OR f.calories_per_100g &lt;= #{maxCalories})
+            </if>
+            <if test="minProtein != null">
+                AND f.protein_per_100g IS NOT NULL AND f.protein_per_100g &gt;= #{minProtein}
+            </if>
+            <if test="maxCarbs != null">
+                AND (f.carbs_per_100g IS NULL OR f.carbs_per_100g &lt;= #{maxCarbs})
+            </if>
+            <if test="maxFat != null">
+                AND (f.fat_per_100g IS NULL OR f.fat_per_100g &lt;= #{maxFat})
+            </if>
+            <if test="maxSugar != null">
+                AND (f.sugar_per_100g IS NULL OR f.sugar_per_100g &lt;= #{maxSugar})
+            </if>
+        </where>
+    </select>
+
+    <!-- ID로 음식 조회 (H2 호환) -->
+    <select id="findById" resultMap="foodResultMap">
+        <![CDATA[
+        SELECT 
+            f.id, f.name, f.category_id,
+            f.calories_per_100g, f.protein_per_100g, f.carbs_per_100g, 
+            f.fat_per_100g, f.sugar_per_100g, f.fiber_per_100g,
+            f.created_at, fc.name as category_name
+        FROM foods f
+        LEFT JOIN food_categories fc ON f.category_id = fc.id
+        WHERE f.id = #{id}
+        ]]>
+    </select>
+
+    <!-- 🔧 카테고리별 음식 조회 (H2 호환) -->
+    <select id="findByCategory" resultMap="foodResultMap">
+        <![CDATA[
+        SELECT 
+            f.id, f.name, f.category_id,
+            f.calories_per_100g, f.protein_per_100g, f.carbs_per_100g, 
+            f.fat_per_100g, f.sugar_per_100g, f.fiber_per_100g,
+            f.created_at, fc.name as category_name
+        FROM foods f
+        LEFT JOIN food_categories fc ON f.category_id = fc.id
+        WHERE f.category_id = #{categoryId}
+        ORDER BY f.name
+        LIMIT #{limit} OFFSET #{offset}
+        ]]>
+    </select>
+
+    <!-- 🔧 인기 음식 조회 (H2 호환) -->
+    <select id="findPopularFoods" resultMap="foodResultMap">
+        <![CDATA[
+        SELECT 
+            f.id, f.name, f.category_id,
+            f.calories_per_100g, f.protein_per_100g, f.carbs_per_100g, 
+            f.fat_per_100g, f.sugar_per_100g, f.fiber_per_100g,
+            f.created_at, fc.name as category_name,
+            COALESCE(COUNT(mr.food_id), 0) as usage_count
+        FROM foods f
+        LEFT JOIN food_categories fc ON f.category_id = fc.id
+        LEFT JOIN meal_records mr ON f.id = mr.food_id
+        GROUP BY f.id, f.name, f.category_id,
+                 f.calories_per_100g, f.protein_per_100g, f.carbs_per_100g, 
+                 f.fat_per_100g, f.sugar_per_100g, f.fiber_per_100g,
+                 f.created_at, fc.name
+        ORDER BY usage_count DESC, f.name
+        LIMIT #{limit}
+        ]]>
+    </select>
+
+    <!-- 모든 카테고리 조회 -->
+    <select id="findAllCategories" resultType="String">
+        <![CDATA[
+        SELECT DISTINCT name
+        FROM food_categories
+        WHERE name IS NOT NULL
+        ORDER BY name
+        ]]>
+    </select>
+
+</mapper>

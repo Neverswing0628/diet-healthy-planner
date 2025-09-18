@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diet Healthy Planner - 디버그 및 테스트</title>
+    <style>
+        :root {
+            --primary-bg: #0a0a0a;
+            --secondary-bg: #1a1a1a;
+            --card-bg: #2a2a2a;
+            --glass-bg: rgba(42, 42, 42, 0.8);
+            --border-color: #3a3a3a;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --text-muted: #6a6a6a;
+            --success-color: #4ecdc4;
+            --warning-color: #ffa726;
+            --error-color: #ff6b6b;
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--primary-bg);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding: 2rem;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            transition: var(--transition-smooth);
+        }
+        
+        .title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .debug-section {
+            border: 2px solid var(--warning-color);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            background: rgba(255, 167, 38, 0.1);
+        }
+        
+        .debug-title {
+            color: var(--warning-color);
+            font-weight: 600;
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+        }
+        
+        .test-section {
+            margin-bottom: 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        
+        .form-input, .form-select {
+            width: 100%;
+            padding: 1rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: var(--transition-smooth);
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: var(--transition-smooth);
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: var(--warning-color);
+            color: white;
+        }
+        
+        .btn-error {
+            background: var(--error-color);
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+        
+        .status-box {
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            font-family: 'Consolas', monospace;
+            font-size: 0.9rem;
+        }
+        
+        .status-success {
+            background: rgba(78, 205, 196, 0.15);
+            border: 1px solid var(--success-color);
+            color: var(--success-color);
+        }
+        
+        .status-error {
+            background: rgba(255, 107, 107, 0.15);
+            border: 1px solid var(--error-color);
+            color: var(--error-color);
+        }
+        
+        .status-warning {
+            background: rgba(255, 167, 38, 0.15);
+            border: 1px solid var(--warning-color);
+            color: var(--warning-color);
+        }
+        
+        .food-results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .food-card {
+            background: var(--glass-bg);
+            border-radius: 15px;
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            transition: var(--transition-smooth);
+        }
+        
+        .food-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            border-color: #667eea;
+        }
+        
+        .food-name {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+        
+        .food-nutrition {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #667eea;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .log-container {
+            max-height: 300px;
+            overflow-y: auto;
+            background: var(--secondary-bg);
+            border-radius: 10px;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+        }
+        
+        .log-entry {
+            font-family: 'Consolas', monospace;
+            font-size: 0.8rem;
+            padding: 0.3rem 0;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+        
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+        
+        .quick-links {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .quick-link {
+            padding: 0.8rem 1.5rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 25px;
+            color: var(--text-primary);
+            text-decoration: none;
+            transition: var(--transition-smooth);
+        }
+        
+        .quick-link:hover {
+            background: rgba(102, 126, 234, 0.2);
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .title {
+                font-size: 2rem;
+            }
+            
+            .test-section {
+                flex-direction: column;
+            }
+            
+            .food-results {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">🔧 Diet App 디버그 콘솔</h1>
+        
+        <!-- 빠른 링크 -->
+        <div class="quick-links">
+            <a href="/index.html" class="quick-link">🏠 메인 앱으로 돌아가기</a>
+            <a href="/test-tabs.html" class="quick-link">📊 테스트 탭</a>
+        </div>
+        
+        <!-- 디버그 상태 섹션 -->
+        <div class="debug-section">
+            <h3 class="debug-title">🚀 시스템 상태 점검</h3>
+            <div id="systemStatus">시스템 상태를 확인 중...</div>
+            <br>
+            <button class="btn btn-warning" onclick="checkSystemStatus()">🔄 상태 재확인</button>
+        </div>
+        
+        <!-- API 테스트 섹션 -->
+        <div class="glass-card">
+            <h3>📡 API 연결 테스트</h3>
+            <div class="test-section">
+                <button class="btn btn-success" onclick="testApiConnection()">✅ 기본 연결</button>
+                <button class="btn btn-primary" onclick="testFoodSearch()">🔍 검색 API</button>
+                <button class="btn btn-warning" onclick="testDatabaseConnection()">💾 데이터베이스</button>
+                <button class="btn btn-error" onclick="testAllEndpoints()">🧪 전체 테스트</button>
+            </div>
+            <div id="apiTestResults"></div>
+        </div>
+        
+        <!-- Mock API 테스트 섹션 -->
+        <div class="glass-card">
+            <h3>🧪 Mock 식단 API 테스트</h3>
+            <div class="test-section">
+                <button class="btn btn-success" onclick="testMockAddFood()">🍽️ 음식 추가</button>
+                <button class="btn btn-primary" onclick="testMockGetMeals()">📋 기록 조회</button>
+                <button class="btn btn-warning" onclick="testMockStatus()">📊 Mock 상태</button>
+                <button class="btn btn-error" onclick="testMockClear()">🗑️ 데이터 초기화</button>
+            </div>
+            <div id="mockTestResults"></div>
+        </div>
+        
+        <!-- 네트워크 로그 -->
+        <div class="glass-card">
+            <h3>📋 네트워크 요청 로그</h3>
+            <div style="margin-bottom: 1rem;">
+                <button class="btn btn-warning" onclick="clearLogs()">🗑️ 로그 지우기</button>
+                <button class="btn btn-success" onclick="downloadLogs()">💾 로그 다운로드</button>
+            </div>
+            <div id="networkLogs" class="log-container">
+                <div style="color: var(--text-muted); text-align: center; padding: 1rem;">
+                    네트워크 활동이 여기에 표시됩니다...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let logs = [];
+        
+        // 시스템 상태 확인
+        async function checkSystemStatus() {
+            const statusDiv = document.getElementById('systemStatus');
+            statusDiv.innerHTML = '<div class="loading"></div> 시스템 상태 확인 중...';
+            
+            const checks = [
+                { name: 'JavaScript 엔진', test: () => true },
+                { name: 'Fetch API', test: () => typeof fetch !== 'undefined' },
+                { name: '로컬 스토리지', test: () => typeof localStorage !== 'undefined' },
+                { name: '현재 서버', test: () => window.location.origin, isInfo: true },
+                { name: '현재 시간', test: () => new Date().toLocaleString(), isInfo: true }
+            ];
+            
+            let statusHTML = '';
+            
+            for (const check of checks) {
+                try {
+                    const result = check.test();
+                    if (check.isInfo) {
+                        statusHTML += `<div class="status-box status-success">ℹ️ ${check.name}: ${result}</div>`;
+                    } else {
+                        statusHTML += `<div class="status-box ${result ? 'status-success' : 'status-error'}">
+                            ${result ? '✅' : '❌'} ${check.name}: ${result ? 'OK' : 'Failed'}
+                        </div>`;
+                    }
+                } catch (error) {
+                    statusHTML += `<div class="status-box status-error">❌ ${check.name}: ${error.message}</div>`;
+                }
+            }
+            
+            statusDiv.innerHTML = statusHTML;
+        }
+        
+        // API 연결 테스트
+        async function testApiConnection() {
+            logNetwork('🚀 기본 API 연결 테스트 시작');
+            const resultsDiv = document.getElementById('apiTestResults');
+            resultsDiv.innerHTML = '<div class="status-box status-warning"><div class="loading"></div> API 연결 테스트 중...</div>';
+            
+            const baseUrl = window.location.origin;
+            const endpoints = [
+                { url: `${baseUrl}/api/foods/test-search`, name: '🔍 테스트 검색 API' },
+                { url: `${baseUrl}/api/foods/db-test`, name: '💾 데이터베이스 테스트' },
+                { url: `${baseUrl}/api/health`, name: '💚 헬스체크' }
+            ];
+            
+            let resultsHTML = '<h4>🔗 API 연결 테스트 결과</h4>';
+            
+            for (const endpoint of endpoints) {
+                try {
+                    logNetwork(`📡 테스트: ${endpoint.url}`);
+                    const startTime = Date.now();
+                    const response = await fetch(endpoint.url);
+                    const endTime = Date.now();
+                    const responseTime = endTime - startTime;
+                    
+                    logNetwork(`📥 응답: ${response.status} (${responseTime}ms)`);
+                    
+                    const isSuccess = response.ok;
+                    resultsHTML += `
+                        <div class="status-box ${isSuccess ? 'status-success' : 'status-error'}">
+                            ${isSuccess ? '✅' : '❌'} <strong>${endpoint.name}</strong><br>
+                            상태: ${response.status} ${response.statusText}<br>
+                            응답시간: ${responseTime}ms<br>
+                            <small>${endpoint.url}</small>
+                        </div>
+                    `;
+                    
+                    // 테스트 검색의 경우 결과 미리보기
+                    if (isSuccess && endpoint.url.includes('test-search')) {
+                        try {
+                            const data = await response.json();
+                            logNetwork(`✨ 검색 결과: ${data.length}개 음식 데이터`);
+                            resultsHTML += `
+                                <div class="status-box status-success">
+                                    📊 <strong>검색 데이터 확인</strong><br>
+                                    총 ${data.length}개 음식 데이터<br>
+                                    샘플: ${data.slice(0, 3).map(f => f.name).join(', ')}
+                                </div>
+                            `;
+                        } catch (e) {
+                            logNetwork(`❌ JSON 파싱 오류: ${e.message}`);
+                        }
+                    }
+                    
+                } catch (error) {
+                    logNetwork(`❌ 연결 실패: ${error.message}`);
+                    resultsHTML += `
+                        <div class="status-box status-error">
+                            ❌ <strong>${endpoint.name}</strong><br>
+                            오류: ${error.message}<br>
+                            <small>${endpoint.url}</small>
+                        </div>
+                    `;
+                }
+            }
+            
+            resultsDiv.innerHTML = resultsHTML;
+        }
+        
+        // 음식 검색 API 종합 테스트
+        async function testFoodSearch() {
+            logNetwork('🧪 음식 검색 API 종합 테스트 시작');
+            const resultsDiv = document.getElementById('apiTestResults');
+            resultsDiv.innerHTML = '<div class="status-box status-warning"><div class="loading"></div> 검색 API 테스트 중...</div>';
+            
+            const testKeywords = [
+                { keyword: '닭', expected: '닭가슴살 포함' },
+                { keyword: '밥', expected: '현미밥 포함' },
+                { keyword: '바나나', expected: '바나나 정확 매칭' },
+                { keyword: '', expected: '전체 목록' },
+                { keyword: '존재하지않는음식12345', expected: '결과 없음' }
+            ];
+            
+            let resultsHTML = '<h4>🔍 검색 API 테스트 결과</h4>';
+            
+            for (const test of testKeywords) {
+                try {
+                    const url = `/api/foods/test-search${test.keyword ? `?keyword=${encodeURIComponent(test.keyword)}` : ''}`;
+                    logNetwork(`🔍 검색 테스트: "${test.keyword}" (${test.expected})`);
+                    
+                    const response = await fetch(url);
+                    const data = await response.json();
+                    
+                    const isExpectedResult = 
+                        (test.keyword === '' && data.length > 0) ||
+                        (test.keyword === '존재하지않는음식12345' && data.length === 0) ||
+                        (test.keyword && data.some(f => f.name.includes(test.keyword))) ||
+                        data.length > 0;
+                    
+                    resultsHTML += `
+                        <div class="status-box ${isExpectedResult ? 'status-success' : 'status-warning'}">
+                            ${isExpectedResult ? '✅' : '⚠️'} 키워드: "<strong>${test.keyword || '(전체)'}</strong>"<br>
+                            결과: ${data.length}개 (${test.expected})<br>
+                            ${data.length > 0 ? `샘플: ${data.slice(0, 3).map(f => f.name).join(', ')}` : '결과 없음'}
+                        </div>
+                    `;
+                    
+                } catch (error) {
+                    logNetwork(`❌ 검색 실패: ${error.message}`);
+                    resultsHTML += `
+                        <div class="status-box status-error">
+                            ❌ 키워드: "<strong>${test.keyword}</strong>" - ${error.message}
+                        </div>
+                    `;
+                }
+            }
+            
+            resultsDiv.innerHTML = resultsHTML;
+        }
+        
+        // 데이터베이스 연결 테스트
+        async function testDatabaseConnection() {
+            logNetwork('🗄️ 데이터베이스 연결 테스트 시작');
+            const resultsDiv = document.getElementById('apiTestResults');
+            resultsDiv.innerHTML = '<div class="status-box status-warning"><div class="loading"></div> 데이터베이스 테스트 중...</div>';
+            
+            try {
+                const response = await fetch('/api/foods/db-test');
+                const data = await response.json();
+                
+                logNetwork(`🗄️ DB 테스트 결과: ${JSON.stringify(data).substring(0, 100)}...`);
+                
+                if (response.ok && data.status === 'success') {
+                    resultsDiv.innerHTML = `
+                        <h4>💾 데이터베이스 연결 테스트</h4>
+                        <div class="status-box status-success">
+                            ✅ <strong>데이터베이스 연결 성공</strong><br>
+                            메시지: ${data.message}<br>
+                            카테고리 수: ${data.categoriesCount}개<br>
+                            카테고리: ${data.categories ? data.categories.join(', ') : 'N/A'}
+                        </div>
+                    `;
+                } else {
+                    resultsDiv.innerHTML = `
+                        <h4>💾 데이터베이스 연결 테스트</h4>
+                        <div class="status-box status-error">
+                            ❌ <strong>데이터베이스 연결 실패</strong><br>
+                            상태: ${data.status}<br>
+                            메시지: ${data.message || '알 수 없는 오류'}
+                        </div>
+                    `;
+                }
+                
+            } catch (error) {
+                logNetwork(`❌ DB 테스트 오류: ${error.message}`);
+                resultsDiv.innerHTML = `
+                    <h4>💾 데이터베이스 연결 테스트</h4>
+                    <div class="status-box status-error">
+                        ❌ <strong>테스트 실패</strong><br>
+                        오류: ${error.message}<br>
+                        <small>MySQL 서버가 실행 중인지, healthy_planner 데이터베이스가 존재하는지 확인하세요.</small>
+                    </div>
+                `;
+            }
+        }
+        
+        // 전체 엔드포인트 테스트
+        async function testAllEndpoints() {
+            logNetwork('🔬 전체 엔드포인트 테스트 시작');
+            const resultsDiv = document.getElementById('apiTestResults');
+            resultsDiv.innerHTML = '<div class="status-box status-warning"><div class="loading"></div> 전체 테스트 진행 중...</div>';
+            
+            await testApiConnection();
+            await new Promise(resolve => setTimeout(resolve, 1000)); // 1초 대기
+            await testFoodSearch();
+            await new Promise(resolve => setTimeout(resolve, 1000)); // 1초 대기  
+            await testDatabaseConnection();
+            
+            logNetwork('✅ 전체 테스트 완료');
+        }
+        
+        // 음식 검색 라이브 테스트
+        async function performFoodSearch() {
+            const keyword = document.getElementById('searchKeyword').value.trim();
+            const buttonText = document.getElementById('searchButtonText');
+            const loading = document.getElementById('searchLoading');
+            const resultsDiv = document.getElementById('searchResults');
+            
+            // 로딩 상태
+            buttonText.style.display = 'none';
+            loading.style.display = 'inline-block';
+            
+            logNetwork(`🔍 라이브 검색: "${keyword}"`);
+            
+            try {
+                const url = `/api/foods/test-search${keyword ? `?keyword=${encodeURIComponent(keyword)}` : ''}`;
+                logNetwork(`📡 요청 URL: ${url}`);
+                
+                const startTime = Date.now();
+                const response = await fetch(url);
+                const endTime = Date.now();
+                
+                logNetwork(`📥 응답: ${response.status} (${endTime - startTime}ms)`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const foods = await response.json();
+                logNetwork(`✨ 검색 완료: ${foods.length}개 결과`);
+                
+                if (foods.length === 0) {
+                    resultsDiv.innerHTML = `
+                        <div class="status-box status-warning">
+                            ⚠️ "<strong>${keyword}</strong>"에 대한 검색 결과가 없습니다.
+                        </div>
+                    `;
+                } else {
+                    let resultsHTML = `
+                        <div class="status-box status-success">
+                            ✅ "<strong>${keyword}</strong>" 검색 결과: ${foods.length}개 음식
+                        </div>
+                        <div class="food-results">
+                    `;
+                    
+                    foods.forEach(food => {
+                        resultsHTML += `
+                            <div class="food-card">
+                                <div class="food-name">${food.name}</div>
+                                <div class="food-nutrition">
+                                    🔥 ${food.calories}kcal | 
+                                    🥩 P:${food.protein}g | 
+                                    🍞 C:${food.carbs}g | 
+                                    🥑 F:${food.fat}g
+                                </div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">
+                                    ID: ${food.id} | 카테고리: ${food.category || 'N/A'}
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    resultsHTML += '</div>';
+                    resultsDiv.innerHTML = resultsHTML;
+                }
+                
+            } catch (error) {
+                logNetwork(`❌ 검색 오류: ${error.message}`);
+                resultsDiv.innerHTML = `
+                    <div class="status-box status-error">
+                        ❌ <strong>검색 실패</strong><br>
+                        오류: ${error.message}<br>
+                        <small>서버가 실행 중인지 확인하고 네트워크 탭에서 자세한 오류를 확인하세요.</small>
+                    </div>
+                `;
+            } finally {
+                buttonText.style.display = 'inline';
+                loading.style.display = 'none';
+            }
+        }
+        
+        // 로그 기능들
+        function logNetwork(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            logs.push(`[${timestamp}] ${message}`);
+            
+            const logDiv = document.getElementById('networkLogs');
+            const recentLogs = logs.slice(-50); // 최근 50개만 유지
+            
+            logDiv.innerHTML = recentLogs.map(log => 
+                `<div class="log-entry">${log}</div>`
+            ).join('');
+            
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        function clearLogs() {
+            logs = [];
+            document.getElementById('networkLogs').innerHTML = 
+                '<div style="color: var(--text-muted); text-align: center; padding: 2rem;">로그가 지워졌습니다.</div>';
+            logNetwork('🗑️ 로그 초기화');
+        }
+        
+        function downloadLogs() {
+            const logContent = logs.join('\n');
+            const blob = new Blob([logContent], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `diet-app-debug-${new Date().toISOString().replace(/[:.]/g, '-')}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            logNetwork('💾 로그 다운로드 완료');
+        }
+        
+        // 이벤트 리스너들
+        document.getElementById('searchKeyword').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                performFoodSearch();
+            }
+        });
+        
+        // 페이지 로드 시 초기화
+        document.addEventListener('DOMContentLoaded', () => {
+            checkSystemStatus();
+            logNetwork('🚀 디버그 콘솔 초기화 완료');
+        });
+        
+        // ===== Mock API 테스트 함수들 =====
+        
+        async function testMockAddFood() {
+            logNetwork('🍽️ Mock 음식 추가 테스트 시작');
+            const resultsDiv = document.getElementById('mockTestResults');
+            resultsDiv.innerHTML = '<div class="status-box status-warning"><div class="loading"></div> Mock 음식 추가 테스트 중...</div>';
+            
+            try {
+                const testData = {
+                    foodId: 2, // 계란
+                    mealType: 'BREAKFAST',
+                    amount: 100.0
+                };
+                
+                logNetwork('💬 요청 데이터: ' + JSON.stringify(testData));
+                
+                const response = await fetch('/api/meal-records', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(testData)
+                });
+                
+                const result = await response.json();
+                logNetwork('📥 응답: ' + JSON.stringify(result));
+                
+                if (response.ok && result.success) {
+                    resultsDiv.innerHTML = `
+                        <div class="status-box status-success">
+                            ✅ <strong>Mock 음식 추가 성공</strong><br>
+                            음식: ${result.foodName}<br>
+                            캼로리: ${result.calories}kcal<br>
+                            메시지: ${result.message}
+                        </div>
+                    `;
+                } else {
+                    resultsDiv.innerHTML = `
+                        <div class="status-box status-error">
+                            ❌ <strong>Mock 음식 추가 실패</strong><br>
+                            오류: ${result.error || 'Unknown error'}
+                        </div>
+                    `;
+                }
+                
+            } catch (error) {
+                logNetwork('❌ Mock 음식 추가 오류: ' + error.message);
+                resultsDiv.innerHTML = `
+                    <div class="status-box status-error">
+                        ❌ <strong>Mock API 오류</strong><br>
+                        ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        async function testMockGetMeals() {
+            logNetwork('📋 Mock 식단 기록 조회 테스트');
+            const resultsDiv = document.getElementById('mockTestResults');
+            
+            try {
+                const today = new Date().toISOString().split('T')[0];
+                const response = await fetch(`/api/meal-records/date/${today}`);
+                const meals = await response.json();
+                
+                logNetwork(`📊 조회 결과: ${meals.length}개 기록`);
+                
+                if (meals.length === 0) {
+                    resultsDiv.innerHTML = `
+                        <div class="status-box status-warning">
+                            ⚠️ <strong>오늘 식단 기록 없음</strong><br>
+                            음식 추가 테스트를 먼저 실행해보세요.
+                        </div>
+                    `;
+                } else {
+                    let mealsHTML = `
+                        <div class="status-box status-success">
+                            ✅ <strong>오늘 식단 기록: ${meals.length}개</strong>
+                        </div>
+                    `;
+                    
+                    meals.forEach(meal => {
+                        mealsHTML += `
+                            <div class="status-box status-success" style="margin-left: 1rem;">
+                                🍽️ <strong>${meal.foodName}</strong> (${meal.mealType})<br>
+                                ${meal.amount}g | ${meal.totalCalories}kcal | P:${meal.totalProtein}g C:${meal.totalCarbs}g F:${meal.totalFat}g
+                            </div>
+                        `;
+                    });
+                    
+                    resultsDiv.innerHTML = mealsHTML;
+                }
+                
+            } catch (error) {
+                logNetwork('❌ Mock 기록 조회 오류: ' + error.message);
+                resultsDiv.innerHTML = `
+                    <div class="status-box status-error">
+                        ❌ 기록 조회 실패: ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        async function testMockStatus() {
+            logNetwork('📊 Mock 상태 확인');
+            const resultsDiv = document.getElementById('mockTestResults');
+            
+            try {
+                const response = await fetch('/api/meal-records/test/status');
+                const status = await response.json();
+                
+                logNetwork('📊 Mock 상태: ' + JSON.stringify(status));
+                
+                resultsDiv.innerHTML = `
+                    <div class="status-box status-success">
+                        📊 <strong>Mock API 상태</strong><br>
+                        세션 ID: ${status.sessionId}<br>
+                        기록 수: ${status.recordCount}개<br>
+                        전체 세션 수: ${status.allSessions.length}개
+                    </div>
+                `;
+                
+            } catch (error) {
+                logNetwork('❌ Mock 상태 오류: ' + error.message);
+                resultsDiv.innerHTML = `
+                    <div class="status-box status-error">
+                        ❌ 상태 확인 실패: ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        async function testMockClear() {
+            if (!confirm('더미 Mock 데이터를 모두 삭제하시겠습니까?')) return;
+            
+            logNetwork('🗑️ Mock 데이터 초기화');
+            const resultsDiv = document.getElementById('mockTestResults');
+            
+            try {
+                const response = await fetch('/api/meal-records/test/clear', {
+                    method: 'DELETE'
+                });
+                const result = await response.json();
+                
+                logNetwork('✅ Mock 데이터 초기화 완료');
+                
+                resultsDiv.innerHTML = `
+                    <div class="status-box status-success">
+                        ✅ <strong>Mock 데이터 초기화 완료</strong><br>
+                        ${result.message}
+                    </div>
+                `;
+                
+            } catch (error) {
+                logNetwork('❌ Mock 데이터 초기화 오류: ' + error.message);
+                resultsDiv.innerHTML = `
+                    <div class="status-box status-error">
+                        ❌ 초기화 실패: ${error.message}
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

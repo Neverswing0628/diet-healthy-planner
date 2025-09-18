@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="inflearn_spring_project1.diet_healthy_planner.mapper.UserMapper">
+
+    <!-- 사용자 결과 매핑 -->
+    <resultMap id="userResultMap" type="User">
+        <id property="id" column="id"/>
+        <result property="email" column="email"/>
+        <result property="passwordHash" column="password_hash"/>
+        <result property="name" column="name"/>
+        <result property="gender" column="gender"/>
+        <result property="birthDate" column="birth_date"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <!-- 이메일로 사용자 조회 -->
+    <select id="findByEmail" resultMap="userResultMap">
+        SELECT id, email, password_hash, name, gender, birth_date, created_at, updated_at
+        FROM users
+        WHERE email = #{email}
+    </select>
+
+    <!-- ID로 사용자 조회 -->
+    <select id="findById" resultMap="userResultMap">
+        SELECT id, email, password_hash, name, gender, birth_date, created_at, updated_at
+        FROM users
+        WHERE id = #{id}
+    </select>
+
+    <!-- 이메일 중복 확인 -->
+    <select id="countByEmail" resultType="int">
+        SELECT COUNT(*)
+        FROM users
+        WHERE email = #{email}
+    </select>
+
+    <!-- 사용자 등록 -->
+    <insert id="insertUser" parameterType="User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO users (email, password_hash, name, gender, birth_date)
+        VALUES (#{email}, #{passwordHash}, #{name}, #{gender}, #{birthDate})
+    </insert>
+
+    <!-- 사용자 정보 수정 -->
+    <update id="updateUser" parameterType="User">
+        UPDATE users
+        SET name = #{name},
+            gender = #{gender},
+            birth_date = #{birthDate},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

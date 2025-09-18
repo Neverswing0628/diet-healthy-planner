@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="inflearn_spring_project1.diet_healthy_planner.mapper.MealRecordMapper">
+
+    <!-- 식단 기록 결과 매핑 -->
+    <resultMap id="mealRecordResultMap" type="MealRecord">
+        <id property="id" column="id"/>
+        <result property="userSession" column="user_session"/>
+        <result property="foodId" column="food_id"/>
+        <result property="mealType" column="meal_type"/>
+        <result property="amount" column="amount"/>
+        <result property="recordedDate" column="recorded_date"/>
+        <result property="createdAt" column="recorded_at"/>
+        
+        <!-- 조인된 음식 정보 -->
+        <result property="foodName" column="food_name"/>
+        <result property="categoryName" column="category_name"/>
+        
+        <!-- 계산된 영양소 값들 -->
+        <result property="totalCalories" column="total_calories"/>
+        <result property="totalProtein" column="total_protein"/>
+        <result property="totalCarbs" column="total_carbs"/>
+        <result property="totalFat" column="total_fat"/>
+        
+        <!-- 음식 객체 매핑 -->
+        <association property="food" javaType="Food">
+            <id property="id" column="food_id"/>
+            <result property="name" column="food_name"/>
+            <result property="categoryName" column="category_name"/>
+            <result property="caloriesPer100g" column="calories_per_100g"/>
+            <result property="proteinPer100g" column="protein_per_100g"/>
+            <result property="carbsPer100g" column="carbs_per_100g"/>
+            <result property="fatPer100g" column="fat_per_100g"/>
+            <result property="sugarPer100g" column="sugar_per_100g"/>
+            <result property="fiberPer100g" column="fiber_per_100g"/>
+        </association>
+    </resultMap>
+
+    <!-- 캘린더 데이 결과 매핑 -->
+    <resultMap id="calendarDayResultMap" type="CalendarDay">
+        <result property="date" column="date"/>
+        <result property="totalCalories" column="total_calories"/>
+        <result property="totalProtein" column="total_protein"/>
+        <result property="totalCarbs" column="total_carbs"/>
+        <result property="totalFat" column="total_fat"/>
+        <result property="mealCount" column="meal_count"/>
+        <result property="hasRecords" column="has_records"/>
+    </resultMap>
+
+    <!-- 식단 기록 추가 -->
+    <insert id="insertMealRecord" parameterType="MealRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO meal_records (
+            user_session, food_id, meal_type, amount, recorded_at
+        ) VALUES (
+            #{userSession}, #{foodId}, #{mealType}, #{amount}, NOW()
+        )
+    </insert>
+
+    <!-- ID로 기록 조회 -->
+    <select id="findById" resultMap="mealRecordResultMap">
+        <![CDATA[
+        SELECT 
+            mr.id, mr.user_session, mr.food_id, mr.meal_type, mr.amount,
+            DATE(mr.recorded_at) as recorded_date, mr.recorded_at,
+            f.name as food_name,
+            f.calories_per_100g, f.protein_per_100g, f.carbs_per_100g,
+            f.fat_per_100g, f.sugar_per_100g, f.fiber_per_100g,
+            fc.name as category_name,
+            ROUND(f.calories_per_100g * mr.amount / 100, 2) as total_calories,
+            ROUND(f.protein_per_100g * mr.amount / 100, 2) as total_protein,
+            ROUND(f.carbs_per_100g * mr.amount / 100, 2) as total_carbs,
+            ROUND(f.fat_per_100g * mr.amount / 100, 2) as total_fat
+        FROM meal_records mr
+        LEFT JOIN foods f ON mr.food_id = f.id
+        LEFT JOIN food_categories fc ON f.category_id = fc.id
+        WHERE mr.id = #{id}
+        ]]>
+    </select>
+
+    <!-- 특정 날짜의 모든 식단 기록 조회 -->
+    <select id="findByUserSessionAndDate" resultMap="mealRecordResultMap">
+        <![CDATA[
+        SELECT 
+            mr.id, mr.user_session, mr.food_id, mr.meal_type, mr.amount,
+            DATE(mr.recorded_at) as recorded_date, mr.recorded_at,
+            f.name as food_name,
+            f.calories_per_100g, f.protein_per_100g, f.carbs_per_100g,
+            f.fat_per_100g, f.sugar_per_100g, f.fiber_per_100g,
+            fc.name as category_name,
+            ROUND(f.calories_per_100g * mr.amount / 100, 2) as total_calories,
+            ROUND(f.protein_per_100g * mr.amount / 100, 2) as total_protein,
+            ROUND(f.carbs_per_100g * mr.amount / 100, 2) as total_carbs,
+            ROUND(f.fat_per_100g * mr.amount / 100, 2) as total_fat
+        FROM meal_records mr
+        LEFT JOIN foods f ON mr.food_id = f.id
+        LEFT JOIN food_categories fc ON f.category_id = fc.id
+        WHERE mr.user_session = #{userSession} 
+          AND DATE(mr.recorded_at) = #{date}
+        ORDER BY 
+            CASE mr.meal_type 
+                WHEN 'BREAKFAST' THEN 1
+                WHEN 'LUNCH' THEN 2  
+                WHEN 'DINNER' THEN 3
+                WHEN 'SNACK' THEN 4
+            END,
+            mr.recorded_at
+        ]]>
+    </select>
+
+    <!-- 특정 날짜, 특정 끼니의 식단 기록 조회 -->
+    <select id="findByUserSessionAndDateAndMealType" resultMap="mealRecordResultMap">
+        <![CDATA[
+        SELECT 
+            mr.id, mr.user_session, mr.food_id, mr.meal_type, mr.amount,
+            DATE(mr.recorded_at) as recorded_date, mr.recorded_at,
+            f.name as food_name,
+            f.calories_per_100g, f.protein_per_100g, f.carbs_per_100g,
+            f.fat_per_100g, f.sugar_per_100g, f.fiber_per_100g,
+            fc.name as category_name,
+            ROUND(f.calories_per_100g * mr.amount / 100, 2) as total_calories,
+            ROUND(f.protein_per_100g * mr.amount / 100, 2) as total_protein,
+            ROUND(f.carbs_per_100g * mr.amount / 100, 2) as total_carbs,
+            ROUND(f.fat_per_100g * mr.amount / 100, 2) as total_fat
+        FROM meal_records mr
+        LEFT JOIN foods f ON mr.food_id = f.id
+        LEFT JOIN food_categories fc ON f.category_id = fc.id
+        WHERE mr.user_session = #{userSession} 
+          AND DATE(mr.recorded_at) = #{date}
+          AND mr.meal_type = #{mealType}
+        ORDER BY mr.recorded_at
+        ]]>
+    </select>
+
+    <!-- 특정 기간의 식단 기록 조회 -->
+    <select id="findByUserSessionAndDateRange" resultMap="mealRecordResultMap">
+        <![CDATA[
+        SELECT 
+            mr.id, mr.user_session, mr.food_id, mr.meal_type, mr.amount,
+            DATE(mr.recorded_at) as recorded_date, mr.recorded_at,
+            f.name as food_name,
+            f.calories_per_100g, f.protein_per_100g, f.carbs_per_100g,
+            f.fat_per_100g, f.sugar_per_100g, f.fiber_per_100g,
+            fc.name as category_name,
+            ROUND(f.calories_per_100g * mr.amount / 100, 2) as total_calories,
+            ROUND(f.protein_per_100g * mr.amount / 100, 2) as total_protein,
+            ROUND(f.carbs_per_100g * mr.amount / 100, 2) as total_carbs,
+            ROUND(f.fat_per_100g * mr.amount / 100, 2) as total_fat
+        FROM meal_records mr
+        LEFT JOIN foods f ON mr.food_id = f.id
+        LEFT JOIN food_categories fc ON f.category_id = fc.id
+        WHERE mr.user_session = #{userSession} 
+          AND DATE(mr.recorded_at) BETWEEN #{startDate} AND #{endDate}
+        ORDER BY mr.recorded_at DESC
+        ]]>
+    </select>
+
+    <!-- 식단 기록 수정 -->
+    <update id="updateMealRecord" parameterType="MealRecord">
+        UPDATE meal_records
+        SET amount = #{amount},
+            meal_type = #{mealType}
+        WHERE id = #{id} AND user_session = #{userSession}
+    </update>
+
+    <!-- 식단 기록 삭제 -->
+    <delete id="deleteById">
+        DELETE FROM meal_records WHERE id = #{id}
+    </delete>
+
+    <!-- 세션으로 기록 삭제 -->
+    <delete id="deleteByIdAndUserSession">
+        DELETE FROM meal_records 
+        WHERE id = #{id} AND user_session = #{userSession}
+    </delete>
+
+    <!-- 일일 영양소 합계 조회 -->
+    <select id="getDailyNutritionSummary" resultType="map">
+        <![CDATA[
+        SELECT 
+            COALESCE(SUM(
+                CASE WHEN f.calories_per_100g IS NOT NULL 
+                     THEN f.calories_per_100g * mr.amount / 100 
+                     ELSE 0 END
+            ), 0) as totalCalories,
+            COALESCE(SUM(
+                CASE WHEN f.protein_per_100g IS NOT NULL 
+                     THEN f.protein_per_100g * mr.amount / 100 
+                     ELSE 0 END
+            ), 0) as totalProtein,
+            COALESCE(SUM(
+                CASE WHEN f.carbs_per_100g IS NOT NULL 
+                     THEN f.carbs_per_100g * mr.amount / 100 
+                     ELSE 0 END
+            ), 0) as totalCarbs,
+            COALESCE(SUM(
+                CASE WHEN f.fat_per_100g IS NOT NULL 
+                     THEN f.fat_per_100g * mr.amount / 100 
+                     ELSE 0 END
+            ), 0) as totalFat,
+            COUNT(*) as totalMeals
+        FROM meal_records mr
+        LEFT JOIN foods f ON mr.food_id = f.id
+        WHERE mr.user_session = #{userSession} 
+          AND DATE(mr.recorded_at) = #{date}
+        ]]>
+    </select>
+
+    <!-- 오늘의 총 칼로리 조회 -->
+    <select id="getTodayTotalCalories" resultType="Double">
+        <![CDATA[
+        SELECT COALESCE(SUM(
+            CASE WHEN f.calories_per_100g IS NOT NULL 
+                 THEN f.calories_per_100g * mr.amount / 100 
+                 ELSE 0 END
+        ), 0)
+        FROM meal_records mr
+        LEFT JOIN foods f ON mr.food_id = f.id
+        WHERE mr.user_session = #{userSession} 
+          AND DATE(mr.recorded_at) = #{date}
+        ]]>
+    </select>
+
+    <!-- 끼니별 총 칼로리 조회 -->
+    <select id="getMealTotalCalories" resultType="Double">
+        <![CDATA[
+        SELECT COALESCE(SUM(
+            CASE WHEN f.calories_per_100g IS NOT NULL 
+                 THEN f.calories_per_100g * mr.amount / 100 
+                 ELSE 0 END
+        ), 0)
+        FROM meal_records mr
+        LEFT JOIN foods f ON mr.food_id = f.id
+        WHERE mr.user_session = #{userSession} 
+          AND DATE(mr.recorded_at) = #{date}
+          AND mr.meal_type = #{mealType}
+        ]]>
+    </select>
+
+    <!-- 월간 일별 칼로리 통계 조회 (캘린더용) - XML 안전 버전 -->
+    <select id="getMonthlyCalendarData" resultMap="calendarDayResultMap">
+        <![CDATA[
+        SELECT 
+            all_dates.date,
+            COALESCE(daily_data.total_calories, 0) as total_calories,
+            COALESCE(daily_data.total_protein, 0) as total_protein,
+            COALESCE(daily_data.total_carbs, 0) as total_carbs,
+            COALESCE(daily_data.total_fat, 0) as total_fat,
+            COALESCE(daily_data.meal_count, 0) as meal_count,
+            CASE WHEN daily_data.meal_count > 0 THEN true ELSE false END as has_records
+        FROM (
+            SELECT DATE_ADD(CONCAT(#{year}, '-', LPAD(#{month}, 2, '0'), '-01'), INTERVAL (tens.digit*10 + ones.digit) DAY) as date
+            FROM 
+                (SELECT 0 as digit UNION SELECT 1 UNION SELECT 2 UNION SELECT 3) tens,
+                (SELECT 0 as digit UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION 
+                 SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) ones
+            HAVING date BETWEEN CONCAT(#{year}, '-', LPAD(#{month}, 2, '0'), '-01') 
+                            AND LAST_DAY(CONCAT(#{year}, '-', LPAD(#{month}, 2, '0'), '-01'))
+        ) all_dates
+        LEFT JOIN (
+            SELECT 
+                DATE(mr.recorded_at) as record_date,
+                ROUND(SUM(COALESCE(f.calories_per_100g, 0) * mr.amount / 100), 2) as total_calories,
+                ROUND(SUM(COALESCE(f.protein_per_100g, 0) * mr.amount / 100), 2) as total_protein,
+                ROUND(SUM(COALESCE(f.carbs_per_100g, 0) * mr.amount / 100), 2) as total_carbs,
+                ROUND(SUM(COALESCE(f.fat_per_100g, 0) * mr.amount / 100), 2) as total_fat,
+                COUNT(*) as meal_count
+            FROM meal_records mr
+            LEFT JOIN foods f ON mr.food_id = f.id
+            WHERE mr.user_session = #{userSession}
+              AND YEAR(mr.recorded_at) = #{year}
+              AND MONTH(mr.recorded_at) = #{month}
+            GROUP BY DATE(mr.recorded_at)
+        ) daily_data ON all_dates.date = daily_data.record_date
+        ORDER BY all_dates.date
+        ]]>
+    </select>
+
+    <!-- 특정 날짜의 상세 식단 기록 조회 (모달용) -->
+    <select id="getDayDetailRecords" resultMap="mealRecordResultMap">
+        <![CDATA[
+        SELECT 
+            mr.id, mr.user_session, mr.food_id, mr.meal_type, mr.amount,
+            DATE(mr.recorded_at) as recorded_date, mr.recorded_at,
+            f.name as food_name,
+            f.calories_per_100g, f.protein_per_100g, f.carbs_per_100g,
+            f.fat_per_100g, f.sugar_per_100g, f.fiber_per_100g,
+            fc.name as category_name,
+            ROUND(f.calories_per_100g * mr.amount / 100, 2) as total_calories,
+            ROUND(f.protein_per_100g * mr.amount / 100, 2) as total_protein,
+            ROUND(f.carbs_per_100g * mr.amount / 100, 2) as total_carbs,
+            ROUND(f.fat_per_100g * mr.amount / 100, 2) as total_fat
+        FROM meal_records mr
+        LEFT JOIN foods f ON mr.food_id = f.id
+        LEFT JOIN food_categories fc ON f.category_id = fc.id
+        WHERE mr.user_session = #{userSession} 
+          AND DATE(mr.recorded_at) = #{date}
+        ORDER BY 
+            CASE mr.meal_type 
+                WHEN 'BREAKFAST' THEN 1
+                WHEN 'LUNCH' THEN 2  
+                WHEN 'DINNER' THEN 3
+                WHEN 'SNACK' THEN 4
+            END,
+            mr.recorded_at
+        ]]>
+    </select>
+
+</mapper>

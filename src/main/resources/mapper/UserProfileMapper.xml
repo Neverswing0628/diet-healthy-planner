@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="inflearn_spring_project1.diet_healthy_planner.mapper.UserProfileMapper">
+
+    <!-- 사용자 프로필 결과 매핑 -->
+    <resultMap id="userProfileResultMap" type="UserProfile">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="height" column="height"/>
+        <result property="currentWeight" column="current_weight"/>
+        <result property="targetWeight" column="target_weight"/>
+        <result property="activityLevel" column="activity_level"/>
+        <result property="goalType" column="goal_type"/>
+        <result property="bmr" column="bmr"/>
+        <result property="tdee" column="tdee"/>
+        <result property="dailyCalorieGoal" column="daily_calorie_goal"/>
+        <result property="dailyProteinGoal" column="daily_protein_goal"/>
+        <result property="dailyCarbsGoal" column="daily_carbs_goal"/>
+        <result property="dailyFatGoal" column="daily_fat_goal"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+        <!-- 조인된 사용자 정보 -->
+        <result property="userName" column="user_name"/>
+        <result property="userGender" column="user_gender"/>
+        <result property="userAge" column="user_age"/>
+    </resultMap>
+
+    <!-- 사용자 ID로 프로필 조회 (사용자 정보 포함) -->
+    <select id="findByUserId" resultMap="userProfileResultMap">
+        SELECT 
+            up.id, up.user_id, up.height, up.current_weight, up.target_weight,
+            up.activity_level, up.goal_type, up.bmr, up.tdee,
+            up.daily_calorie_goal, up.daily_protein_goal, up.daily_carbs_goal, up.daily_fat_goal,
+            up.created_at, up.updated_at,
+            u.name as user_name, u.gender as user_gender,
+            TIMESTAMPDIFF(YEAR, u.birth_date, CURDATE()) as user_age
+        FROM user_profiles up
+        JOIN users u ON up.user_id = u.id
+        WHERE up.user_id = #{userId}
+    </select>
+
+    <!-- 프로필 생성 -->
+    <insert id="insertProfile" parameterType="UserProfile" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO user_profiles (
+            user_id, height, current_weight, target_weight, 
+            activity_level, goal_type
+        ) VALUES (
+            #{userId}, #{height}, #{currentWeight}, #{targetWeight},
+            #{activityLevel}, #{goalType}
+        )
+    </insert>
+
+    <!-- 프로필 수정 -->
+    <update id="updateProfile" parameterType="UserProfile">
+        UPDATE user_profiles
+        SET height = #{height},
+            current_weight = #{currentWeight},
+            target_weight = #{targetWeight},
+            activity_level = #{activityLevel},
+            goal_type = #{goalType},
+            updated_at = NOW()
+        WHERE user_id = #{userId}
+    </update>
+
+    <!-- 계산된 목표 값들 업데이트 -->
+    <update id="updateCalculatedGoals">
+        UPDATE user_profiles
+        SET bmr = #{bmr},
+            tdee = #{tdee},
+            daily_calorie_goal = #{dailyCalorieGoal},
+            daily_protein_goal = #{dailyProteinGoal},
+            daily_carbs_goal = #{dailyCarbsGoal},
+            daily_fat_goal = #{dailyFatGoal},
+            updated_at = NOW()
+        WHERE user_id = #{userId}
+    </update>
+
+</mapper>
